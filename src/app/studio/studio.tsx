@@ -1,0 +1,92 @@
+"use client";
+
+import { toast } from "sonner";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import type { workspaces } from "@/server/tenancy/studio";
+import type { StudioCommand } from "@/server/tenancy/input";
+import { authClient, showAuthSuccess } from "./login-form";
+import { ScheduleForm } from "./weekly-form";
+import { MentorBooking } from "./mentor-booking";
+import { WorkspaceForm } from "./workspace-form";
+import { SearchSelect } from "@/components/ui/search-select";
+import { MentorCalendar } from "./mentor-calendar";
+import { PaymentReview } from "./payment-review";
+import { ReminderLog } from "./reminder-log";
+import { MentorChanges, PolicySettings } from "./policy-settings";
+
+export type Space = Awaited<ReturnType<typeof workspaces>>[number];
+export type Save = (command: StudioCommand) => Promise<boolean>;
+
+export function Studio({ userId, spaces }: { userId: string; spaces: Space[] }) {
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => showAuthSuccess(userId));
+    return () => cancelAnimationFrame(frame);
+  }, [userId]);
+  const [selected, select] = useState("");
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const space = spaces.find(item => item.organization.id === selected) || spaces[0];
+
+  const save: Save = async command => {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/studio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(command) });
+      const data = await response.json();
+      if (!response.ok) { toast.error(data.error || "Could not save changes."); return false; }
+      select(data.orgId); toast.success(command.action === "publish" ? "Offer published." : "Changes saved."); router.refresh(); return true;
+    } catch { toast.error("Connection failed. Refresh to check your changes."); return false; }
+    finally { setBusy(false); }
+  };
+
+  return <section className="studio"><div className="studio-top"><h1>Mentor studio</h1>
+    <Button variant="outline" onClick={async () => { try {
+      const result = await authClient.signOut();
+      if (result.error) throw new Error();
+      toast.success("Signed out."); router.refresh();
+    } catch { toast.error("Could not sign out. Try again."); } }}>Sign out</Button></div>
+    <p className="note">Your mentor account ID · <code>{userId}</code></p>
+    <fieldset disabled={busy}>
+    <details open={!spaces.length || undefined}><summary>Create a workspace</summary>
+      <WorkspaceForm save={save} /></details>
+    {space && <><SearchSelect label="Workspace" value={space.organization.id} onChange={select} options={spaces.map(item => ({ value: item.organization.id, label: item.organization.name }))} />
+      <MentorCalendar key={space.organization.id} org={space.organization.id} zone={space.organization.zone} />
+      <div key={space.organization.id} className="studio-columns"><ScheduleForm space={space} save={save} />
+        <section className="panel"><h2>Publish an offer</h2>
+        <form onSubmit={async e => { e.preventDefault(); const form = e.currentTarget; const values = new FormData(form);
+          if (await save({ action: "publish", orgId: space.organization.id, title: String(values.get("title")), priceMinor: Math.round(Number(values.get("price")) * 100),
+            capacity: Number(values.get("capacity")), duration: Number(values.get("duration")), buffer: Number(values.get("buffer")), notice: Number(values.get("notice")), horizon: Number(values.get("horizon")) })) form.reset();
+        }}>
+          <label>Session name<input name="title" required maxLength={80} /></label>
+          <label>Seats per session<input name="capacity" type="number" min="1" max="200" defaultValue="1" required /></label>
+          <label>Price in NGN<input name="price" type="number" min="0" max="21474836.47" step=".01" required /></label>
+          <label>Duration (minutes)<input name="duration" type="number" min="15" max="480" step="15" defaultValue="45" required /></label>
+          <label>Buffer on each side (minutes)<input name="buffer" type="number" min="0" max="120" step="15" defaultValue="0" required /></label>
+          <label>Minimum notice (minutes)<input name="notice" type="number" min="0" max="43200" defaultValue="60" required /></label>
+          <label>Booking horizon (days)<input name="horizon" type="number" min="1" max="90" defaultValue="30" required /></label>
+          <Button type="submit">Publish offer</Button>
+        </form>
+        {!!space.mentor?.offers.length && <><h3>Published sessions</h3><ul>{space.mentor.offers.map(offer => <li key={offer.id}>{offer.title}</li>)}</ul>
+          <Link href={"/" + space.organization.slug}>View shareable booking page</Link>
+          <p className="note">If the page has no dates, check weekly hours, time off, and whether the session and its buffers fit inside an opening.</p></>}
+        </section></div>
+      {!!space.mentor?.offers.length && <MentorBooking key={space.organization.id} space={space} />}
+      <MentorChanges key={"changes-" + space.organization.id} orgId={space.organization.id} />
+      <ReminderLog key={"reminders-" + space.organization.id} orgId={space.organization.id} />
+      {space.role === "OWNER" && <PolicySettings key={"policy-" + space.organization.id} space={space} save={save} />}
+      {space.role === "OWNER" && <PaymentReview key={space.organization.id} orgId={space.organization.id} />}
+      {space.role === "OWNER" && <details><summary>Test checkout settings</summary>
+        <form key={space.organization.id} className="panel" onSubmit={e => {
+          e.preventDefault();
+          void save({ action: "payout", orgId: space.organization.id, code: String(new FormData(e.currentTarget).get("code")) });
+        }}><label>Paystack test subaccount code<input name="code" placeholder="ACCT_…" defaultValue={space.organization.testSubaccount ?? ""} required /></label>
+          <Button type="submit">Save test subaccount</Button></form></details>}
+      {space.role === "OWNER" && <details><summary>Add a mentor</summary><form className="panel" onSubmit={async e => {
+        e.preventDefault(); const form = e.currentTarget;
+        if (await save({ action: "member", orgId: space.organization.id, memberId: String(new FormData(form).get("memberId")) })) form.reset();
+      }}><label>Mentor’s account ID<input name="memberId" required /></label><Button type="submit">Add mentor</Button></form></details>}
+    </>}</fieldset></section>;
+}

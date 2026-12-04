@@ -1,0 +1,308 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organization {
+  policy Json @default("{\"fullHours\":24,\"partialHours\":2,\"partialPercent\":50,\"moveHours\":24,\"maxMoves\":1}")
+  audits PolicyAudit[]
+  testSubaccount String?
+  id   String @id @default(uuid()) @db.Uuid
+  slug String @unique
+  name String
+  zone String @default("Africa/Lagos")
+  memberships Membership[]
+  @@map("organizations")
+}
+
+model User {
+  id String @id
+  name String
+  email String @unique
+  emailVerified Boolean @default(false)
+  image String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sessions Session[]
+  accounts Account[]
+  memberships Membership[]
+}
+
+model Session {
+  id String @id
+  expiresAt DateTime
+  token String @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model Account {
+  id String @id
+  accountId String
+  providerId String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken String?
+  refreshToken String?
+  idToken String?
+  accessTokenExpiresAt DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope String?
+  password String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id String @id
+  identifier String
+  value String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([identifier])
+}
+
+enum Role {
+  OWNER
+  MENTOR
+}
+
+model Membership {
+  orgId String @db.Uuid
+  userId String
+  role Role
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mentor Mentor?
+  @@id([orgId, userId])
+  @@index([userId])
+}
+
+model Mentor {
+  orgId String @db.Uuid
+  userId String
+  displayName String
+  membership Membership @relation(fields: [orgId, userId], references: [orgId, userId], onDelete: Cascade)
+  rules WeeklyRule[]
+  timeOff TimeOff[]
+  offers Offer[]
+  @@id([orgId, userId])
+}
+
+model WeeklyRule {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  userId String
+  weekday Int
+  startMinute Int
+  endMinute Int
+  isBreak Boolean
+  mentor Mentor @relation(fields: [orgId, userId], references: [orgId, userId], onDelete: Cascade)
+  @@index([orgId, userId])
+}
+
+model TimeOff {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  userId String
+  start DateTime @db.Timestamptz(3)
+  end DateTime @db.Timestamptz(3)
+  mentor Mentor @relation(fields: [orgId, userId], references: [orgId, userId], onDelete: Cascade)
+  @@index([orgId, userId])
+}
+
+model Offer {
+  bundleSize Int @default(1)
+  bundlePrice Int?
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  userId String
+  title String
+  priceMinor Int
+  duration Int
+  buffer Int
+  notice Int
+  horizon Int
+  capacity Int @default(1)
+  blocks TimeBlock[]
+  @@unique([id, orgId, userId])
+  mentor Mentor @relation(fields: [orgId, userId], references: [orgId, userId], onDelete: Cascade)
+  @@index([orgId, userId])
+}
+
+model TimeBlock {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  userId String
+  offerId String @db.Uuid
+  offer Offer @relation(fields: [offerId,orgId,userId], references: [id,orgId,userId])
+  start DateTime @db.Timestamptz(3)
+  busyStart DateTime @db.Timestamptz(3)
+  busyEnd DateTime @db.Timestamptz(3)
+  capacity Int
+  taken Int @default(0)
+  releasedAt DateTime? @db.Timestamptz(3)
+  bookings Booking[]
+  @@index([offerId,start])
+  @@unique([id,orgId])
+}
+
+enum BookingState {
+  HELD
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+model Booking {
+  notifications NotificationJob[]
+  policy Json @default("{\"fullHours\":24,\"partialHours\":2,\"partialPercent\":50,\"moveHours\":24,\"maxMoves\":1}")
+  moves Int @default(0)
+  credits CreditEntry[]
+  payment Payment?
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  blockId String @db.Uuid
+  block TimeBlock @relation(fields: [blockId,orgId], references: [id,orgId])
+  keyHash String @unique
+  name String
+  email String
+  zone String
+  manual Boolean
+  state BookingState
+  expiresAt DateTime? @db.Timestamptz(3)
+  events BookingEvent[]
+  @@index([blockId,state])
+  @@index([state,expiresAt])
+  @@unique([id,orgId])
+}
+
+model NotificationJob {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bookingId String @db.Uuid
+  booking Booking @relation(fields: [bookingId], references: [id])
+  kind String
+  sessionStart DateTime @db.Timestamptz(3)
+  dueAt DateTime @db.Timestamptz(3)
+  status String @default("queued")
+  attempts Int @default(0)
+  lease String? @db.Uuid
+  leaseUntil DateTime? @db.Timestamptz(3)
+  capture NotificationCapture?
+  @@index([status,dueAt])
+  @@index([bookingId])
+}
+
+model NotificationCapture {
+  jobId String @id @db.Uuid
+  job NotificationJob @relation(fields: [jobId], references: [id])
+  text String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model BookingEvent {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  bookingId String @db.Uuid
+  booking Booking @relation(fields: [bookingId,orgId], references: [id,orgId])
+  state BookingState
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([bookingId,createdAt])
+}
+
+enum PaymentState {
+  PENDING
+  PAID
+  REVIEW
+}
+
+model Payment {
+  units Int @default(1)
+  wallet CreditWallet?
+  reference String @id
+  bookingId String @unique @db.Uuid
+  orgId String @db.Uuid
+  booking Booking @relation(fields: [bookingId,orgId], references: [id,orgId])
+  amount Int
+  currency String
+  subaccount String
+  checkoutUrl String?
+  state PaymentState @default(PENDING)
+  reviewReason String?
+  lastCheckedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  paidAt DateTime? @db.Timestamptz(3)
+  refund RefundObligation?
+  @@unique([bookingId,orgId])
+  @@index([state,createdAt])
+}
+
+model RefundObligation {
+  state RefundState @default(REQUESTED)
+  providerId String? @unique
+  checkedAt DateTime? @db.Timestamptz(3)
+  reference String @id
+  payment Payment @relation(fields: [reference], references: [reference])
+  amount Int
+  reason String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+}
+
+model PaymentNotice {
+  digest String @id
+  reference String
+  receivedAt DateTime @default(now()) @db.Timestamptz(3)
+  processedAt DateTime? @db.Timestamptz(3)
+  @@index([reference])
+}
+
+enum RefundState {
+  REQUESTED
+  SUBMITTING
+  PENDING
+  SETTLED
+  FAILED
+  REVIEW
+}
+
+model CreditWallet {
+  reference String @id
+  payment Payment @relation(fields: [reference], references: [reference])
+  balance Int
+  entries CreditEntry[]
+}
+
+model CreditEntry {
+  id String @id @default(uuid()) @db.Uuid
+  reference String
+  wallet CreditWallet @relation(fields: [reference], references: [reference])
+  bookingId String @db.Uuid
+  booking Booking @relation(fields: [bookingId], references: [id])
+  kind String
+  delta Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([bookingId,kind])
+  @@index([reference])
+}
+
+model PolicyAudit {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  organization Organization @relation(fields: [orgId], references: [id])
+  actor String
+  action String
+  details Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([orgId,createdAt])
+}

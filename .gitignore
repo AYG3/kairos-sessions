@@ -32,6 +32,9 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+/test-results/
+/playwright-report/
 
 # vercel
 .vercel
@@ -39,5 +42,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-plans/IMPLEMENTATION_PLAN.md
 AGENTS.md
+plans/IMPLEMENTATION_PLAN.md
+prisma/migrations/20261203000000_foundation/migration.sql
+prisma/migrations/20261203000000_foundation/migration.sql
