@@ -1,10 +1,10 @@
 # Kairos Sessions
 
-Booking, payment and reminders for independent mentors and training organizations. The Phase 0 app is a usability prototype for a sample portfolio review. The local implementation tracker lives at `plans/IMPLEMENTATION_PLAN.md`.
+Kairos Sessions gives mentors a shareable booking page and a Studio calendar of confirmed learners. The local implementation tracker lives at `plans/IMPLEMENTATION_PLAN.md`.
 
 ## Run the prototype
 
-Use Node 24 LTS or newer. In a clean checkout run `npm ci`, `npm run typecheck` (generates Prisma Client and Next route types), then `npm run dev`. Open http://localhost:3000. The sample checkout works without provider accounts. The first slot simulates a conflict and the second reaches review.
+Use Node 24 LTS or newer. In a clean checkout run `npm ci`, `npm run typecheck` (generates Prisma Client and Next route types), then `npm run dev`. Open http://localhost:3000 for the product homepage. Choose **Try a sample booking** to visit `/booking/demo` without a database or provider account. The first slot simulates a conflict and the second reaches review.
 
 Keep your existing `.env.local`. On a new machine copy `.env.example` to `.env.local` and fill only the integrations in use. Run `npm run env:check` for a value-free configuration report. Supabase URL and publishable key are browser-safe inputs. Keep the Supabase secret, Better Auth secrets, Brevo key and Paystack test secret server-side. Live integrations begin in later phases.
 

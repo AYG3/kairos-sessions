@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import { Toaster } from "sonner";
+import { AppearanceProvider } from "@/components/appearance";
 import "sonner/dist/styles.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kairos Sessions | Booking preview",
-  description: "Explore a sample mentoring session and review your booking.",
+  title: "Kairos Sessions | Mentoring on your schedule",
+  description: "Publish mentoring sessions, share one booking link, and see your confirmed learners in Studio.",
+  openGraph: { title: "Kairos Sessions", description: "One booking link for your mentoring sessions." },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>
-    <Toaster theme="light" richColors closeButton position="top-center" duration={7000} />
-    {children}
-  </body></html>;
+  return <html lang="en" suppressHydrationWarning><body><AppearanceProvider>{children}</AppearanceProvider></body></html>;
 }

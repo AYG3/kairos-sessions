@@ -24,9 +24,9 @@ export function showAuthSuccess(userId: string) {
   }
 }
 
-export function LoginForm() {
+export function LoginForm({ initialSignup = false }: { initialSignup?: boolean }) {
   const router = useRouter();
-  const [signup, setSignup] = useState(false);
+  const [signup, setSignup] = useState(initialSignup);
   const setError = (message: string) => toast.error(message, { id: "auth-error" });
   const [pending, setPending] = useState(false);
   return <section className="studio narrow"><h1>Mentor studio</h1><form className="panel" onSubmit={async event => {

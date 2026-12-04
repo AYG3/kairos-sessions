@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 
 const styles = cva("rounded-lg px-5 py-3 font-semibold cursor-pointer", {
   variants: { variant: {
-    default: "bg-teal-900 text-white hover:bg-teal-800",
-    outline: "border border-stone-400 bg-white hover:bg-stone-100",
+    default: "action-primary",
+    outline: "action-outline",
   } },
   defaultVariants: { variant: "default" },
 });

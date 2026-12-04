@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteHeader } from "@/components/site-header";
 import { toast } from "sonner";
 
 import { useEffect, useRef, useState } from "react";
@@ -54,7 +55,7 @@ export default function CheckoutReturn() {
     else if (refund === "SETTLED" || (!refund && status?.state === "PAID" && status.booking === "CONFIRMED")) toast.success(title, { id: "payment-receipt" });
     else toast.info(title, { id: "payment-receipt" });
   }, [status, error, title]);
-  return <main><header><strong>Kairos Sessions</strong><span>Test payment receipt</span></header>
+  return <main><SiteHeader context="Test payment receipt" />
     <section className="studio narrow panel" aria-live="polite"><h1>{title}</h1><p>{error || detail}</p>
       {status && <p>Reference · {status.reference}</p>}
       {status?.packageCode && <><p>Available credits · {status.balance}</p><label>Private package code<input readOnly value={status.packageCode} onFocus={e => e.target.select()} /></label></>}

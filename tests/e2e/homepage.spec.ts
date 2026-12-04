@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+
+test("homepage links and appearance work across routes and reloads", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("One booking link for your mentoring sessions.");
+  await expect(page.getByRole("link", { name: "Create your workspace" }).first()).toHaveCSS("background-color", "rgb(49, 85, 231)");
+  expect(await root.evaluate(el => el.scrollWidth <= innerWidth)).toBeTruthy();
+  await page.getByRole("group", { name: "Appearance" }).getByText("Light", { exact: true }).click();
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await page.getByRole("link", { name: "Try a sample booking" }).click();
+  await expect(page).toHaveURL(/\/booking\/demo$/);
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await page.getByRole("group", { name: "Appearance" }).getByText("System", { exact: true }).click();
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await page.getByLabel("Your time zone", { exact: true }).click();
+  await expect(page.locator(".choice-popup")).toHaveCSS("background-color", "rgb(25, 31, 51)");
+  await page.keyboard.press("Escape");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveAttribute("data-theme", "light");
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/studio");
+  await page.getByRole("link", { name: "Create your workspace" }).first().click();
+  await expect(page).toHaveURL(/\/studio\?mode=signup$/);
+  if (process.env.REQUIRE_DATABASE === "1") await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeVisible();
+});

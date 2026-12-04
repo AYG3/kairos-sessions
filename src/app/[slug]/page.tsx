@@ -1,3 +1,4 @@
+import { SiteHeader } from "@/components/site-header";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -13,7 +14,7 @@ async function PublicWorkspace({ params }: PageProps<"/[slug]">) {
 }
 
 export default function Page(props: PageProps<"/[slug]">) {
-  return <main><header><strong>Kairos Sessions</strong><span>Published availability</span></header>
+  return <main><SiteHeader context="Published availability" />
     <Suspense fallback={<p>Loading sessions…</p>}><PublicWorkspace {...props} /></Suspense>
   </main>;
 }

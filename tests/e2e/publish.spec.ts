@@ -6,6 +6,7 @@ test.skip(process.env.REQUIRE_DATABASE !== "1", "Uses real accounts in a disposa
 
 test("a mentor publishes from a fresh workspace and a learner sees the same instant in two zones", async ({ page, browser }) => {
   const slug = "pilot-" + randomUUID();
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/studio");
   await page.getByRole("button", { name: "New mentor account" }).click();
   await page.getByLabel("Your name").fill("Ada Mentor");
@@ -16,10 +17,13 @@ test("a mentor publishes from a fresh workspace and a learner sees the same inst
   await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText("Account creation is temporarily unavailable");
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await expect(page.locator('[data-sonner-toast][data-type="success"][data-rich-colors="true"]')).toContainText("Your mentor account is ready.");
-  await page.getByLabel("Organization name").fill("Pilot studio");
   const welcome = page.locator('[data-sonner-toast][data-type="success"]').filter({ hasText: "Your mentor account is ready." });
   await expect(welcome).toBeInViewport();
   await expect(welcome).toHaveCSS("background-color", "rgb(20, 99, 61)");
+  await expect(page.locator("[data-sonner-toaster]")).toHaveAttribute("data-sonner-theme", "dark");
+  await page.goto("/studio?mode=signup");
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.getByLabel("Organization name").fill("Pilot studio");
   const address = page.getByLabel("Booking link address");
   await expect(address).toHaveValue("pilot-studio");
   await address.fill("Street address, Lagos");
