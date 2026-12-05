@@ -18,19 +18,20 @@ export function PolicySettings({ space, save }: { space: Space; save: Save }) {
   const policy = policySchema.parse(space.organization.policy);
   const labels: Record<keyof Policy, string> = { fullHours: "Full refund cutoff (hours)", partialHours: "Partial refund cutoff (hours)",
     partialPercent: "Partial refund (%)", moveHours: "Reschedule cutoff (hours)", maxMoves: "Maximum learner reschedules" };
-  return <details><summary>Cancellation policy and packages</summary><form className="panel" onSubmit={e => {
+  return <details><summary>Cancellation policy and packages</summary><form className="panel studio-form" onSubmit={e => {
     e.preventDefault(); const data = new FormData(e.currentTarget);
     const updated = { ...policy }; for (const key of Object.keys(labels) as (keyof Policy)[]) updated[key] = Number(data.get(key));
     void save({ action: "policy", orgId: space.organization.id, policy: updated });
-  }}><h3>Policy for new bookings</h3>{(Object.keys(labels) as (keyof Policy)[]).map(key => <label key={key}>{labels[key]}
-    <input name={key} type="number" min="0" required defaultValue={policy[key]} /></label>)}<Button type="submit">Save policy</Button></form>
-  {selectedOffer && <form className="panel" onSubmit={e => {
+  }}><h3>Policy for new bookings</h3><div className="studio-fields studio-fields-pair">{(Object.keys(labels) as (keyof Policy)[]).map(key => <label key={key}>{labels[key]}
+    <input name={key} type="number" min="0" required defaultValue={policy[key]} /></label>)}</div><Button type="submit">Save policy</Button></form>
+  {selectedOffer && <form className="panel studio-form" onSubmit={e => {
     e.preventDefault(); const data = new FormData(e.currentTarget);
     void save({ action: "package", orgId: space.organization.id, offerId: String(data.get("offerId")), size: Number(data.get("units")),
       price: priceMinor(data), acceptTerms: true });
   }}><h3>Publish a test package</h3><SearchSelect label="Offer" name="offerId" value={selectedOffer.id} onChange={setOfferId} options={paidOffers.map(o => ({ value: o.id, label: o.title }))} />
-  <label>Total sessions<input type="number" name="units" min="2" max="100" required /></label><label>Total package price ({selectedOffer.currency})<PriceInput key={selectedOffer.id} positive /></label>
-  <label><input type="checkbox" required /> Accept test terms: credits never expire, apply to the same learner and offer, and return on mentor cancellation or within the full-refund window.</label>
+  <div className="studio-fields studio-fields-pair"><label>Total sessions<input type="number" name="units" min="2" max="100" required /></label>
+    <label>Total package price ({selectedOffer.currency})<PriceInput key={selectedOffer.id} positive /></label></div>
+  <label className="studio-terms"><input type="checkbox" required /> <span>Accept test terms: credits never expire, apply to the same learner and offer, and return on mentor cancellation or within the full-refund window.</span></label>
   <Button type="submit">Publish test package</Button></form>}</details>;
 }
 

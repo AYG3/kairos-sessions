@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { useEffect, useState } from "react";
 import { DateTime } from "luxon";
+import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BookingChanges } from "@/components/booking-changes";
 
@@ -58,20 +59,23 @@ export function MentorCalendar({ org, zone }: { org: string; zone: string }) {
       onClick={() => select(selected === s.id ? "" : s.id)}><time dateTime={s.start}>{when.toFormat(list ? "ccc d LLL, HH:mm" : "HH:mm")}</time>
       <strong>{s.title}</strong><span>{s.confirmed} of {s.capacity} confirmed</span></button></li>;
   }
-  return <section className="panel mentor-calendar"><p>Session times in {zone}</p>
-    <div className="calendar-tools week-navigation"><Button variant="outline" disabled={!week} onClick={() => showWeek(monday.minus({ weeks: 1 }).toISODate()!)}>Previous week</Button>
+  return <section className="panel studio-card mentor-calendar">
+    <p className="calendar-zone note">Session times in {zone}</p>
+    <div className="calendar-toolbar">
+    <div className="calendar-tools week-navigation"><Button variant="outline" className="calendar-icon" aria-label="Previous week" title="Previous week" disabled={!week} onClick={() => showWeek(monday.minus({ weeks: 1 }).toISODate()!)}><ChevronLeft size={19} aria-hidden="true" /></Button>
       <label>Week containing<input type="date" value={week?.week || day} onChange={e => showWeek(e.target.value)} /></label>
-      <Button variant="outline" disabled={!week} onClick={() => showWeek(monday.plus({ weeks: 1 }).toISODate()!)}>Next week</Button>
+      <Button variant="outline" className="calendar-icon" aria-label="Next week" title="Next week" disabled={!week} onClick={() => showWeek(monday.plus({ weeks: 1 }).toISODate()!)}><ChevronRight size={19} aria-hidden="true" /></Button>
       <Button variant="outline" onClick={() => { showWeek(""); refresh(); }}>This week</Button></div>
     <div className="calendar-tools"><Button variant="outline" aria-pressed={!list} onClick={() => setList(false)}>Calendar</Button>
       <Button variant="outline" aria-pressed={list} onClick={() => setList(true)}>List</Button>
-      <Button variant="outline" onClick={refresh}>Refresh schedule</Button></div>
+      <Button variant="outline" className="calendar-icon" aria-label="Refresh schedule" title="Refresh schedule" onClick={refresh}><RefreshCw size={17} aria-hidden="true" /></Button></div>
+    </div>
     {!week ? <p role="status">{result?.failed ? "Schedule unavailable. Refresh the schedule to retry." : "Loading schedule…"}</p> :
       <><h3>{monday.toFormat("d LLL")} – {days[6].toFormat("d LLL yyyy")}</h3>
         {!week.sessions.length && <p>No sessions scheduled this week.</p>}
-        {list ? <ul>{week.sessions.map(sessionRow)}</ul> : <div className="calendar-week">{days.map(date => <section key={date.toISODate()}>
+        {week.sessions.length > 0 && (list ? <ul>{week.sessions.map(sessionRow)}</ul> : <div className="calendar-week">{days.map(date => <section key={date.toISODate()}>
           <h4>{date.toFormat("ccc d")}</h4><ul>{week.sessions.filter(s => DateTime.fromISO(s.start, { zone }).hasSame(date, "day")).map(sessionRow)}</ul>
-        </section>)}</div>}
+        </section>)}</div>)}
         {active && <section><h3>{active.title} · Confirmed learners</h3>
           {active.google?.meetUrl && <a className="inline-link" href={active.google.meetUrl} target="_blank" rel="noreferrer">Open Google Meet</a>}
           {active.google && active.google.revision !== active.google.syncedRevision &&

@@ -11,7 +11,7 @@ test("a mentor publishes from a fresh workspace and a learner sees the same inst
   await page.getByRole("button", { name: "New mentor account" }).click();
   await page.getByLabel("Your name").fill("Ada Mentor");
   await page.getByLabel("Email", { exact: true }).fill(slug + "@example.com");
-  await page.getByLabel("Password").fill(randomUUID());
+  await page.getByLabel("Password", { exact: true }).fill(randomUUID());
   await page.route("**/api/auth/sign-up/email", route => route.fulfill({ status: 500, json: { message: "Unavailable" } }), { times: 1 });
   await page.getByRole("button", { name: "Create account", exact: true }).click();
   await expect(page.locator('[data-sonner-toast][data-type="error"]')).toContainText("Account creation is temporarily unavailable");
@@ -38,6 +38,10 @@ test("a mentor publishes from a fresh workspace and a learner sees the same inst
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect.poll(async () => (await (await page.request.get("/api/studio")).json()).spaces[0].mentor.rules.length).toBe(1);
   await page.getByRole("link", { name: "Session offers" }).click();
+  await expect(page.getByLabel("Booking horizon (days)")).toBeHidden();
+  await page.getByText("Booking rules", { exact: true }).click();
+  await expect(page.getByLabel("Booking horizon (days)")).toHaveValue("30");
+  await page.getByText("Booking rules", { exact: true }).click();
   await page.getByLabel("Session name").fill("Career review");
   await page.getByLabel("Price in NGN").fill("1200.75");
   await expect(page.getByLabel("Price in NGN")).toHaveValue("1,200.75");
@@ -50,6 +54,11 @@ test("a mentor publishes from a fresh workspace and a learner sees the same inst
   await expect.poll(async () => (await (await page.request.get("/api/studio")).json()).spaces[0].organization.currency).toBe("USD");
   await page.getByRole("link", { name: "Session offers" }).click();
   await expect(page.getByLabel("Price in USD")).toBeVisible();
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole("button", { name: "Publish offer" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
   const learner = await browser.newContext();
   try {
     const publicPage = await learner.newPage();

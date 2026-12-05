@@ -15,7 +15,8 @@ async function Workspace({ searchParams }: Pick<PageProps<"/studio">, "searchPar
   const google = googleIdentityConfigured();
   if (!session) {
     const params = await searchParams;
-    return <><SiteHeader showHome={false} /><LoginForm initialSignup={params.mode === "signup"} google={google} googleError={params.google === "error"} /></>;
+    return <div className="studio-auth-shell"><SiteHeader showHome={false} />
+      <LoginForm initialSignup={params.mode === "signup"} google={google} googleError={params.google === "error"} /></div>;
   }
   const calendar = calendarConfigured();
   const [spaces, connection, linked] = await Promise.all([workspaces(session.user.id),

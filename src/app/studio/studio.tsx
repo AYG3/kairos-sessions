@@ -87,7 +87,7 @@ export function Studio({ userId, spaces, google, calendar, calendarConnected }: 
 
     <fieldset disabled={busy}>
     <div hidden={section !== "workspace"}>
-    {(google || calendar) && <section className="panel"><h2>Google account</h2>
+    {(google || calendar) && <section className="panel studio-card studio-settings"><h2>Google account</h2>
       {google && <Button variant="outline" onClick={async () => {
         try {
           const outcome = await authClient.linkSocial({ provider: "google", callbackURL: "/studio?section=workspace" });
@@ -100,7 +100,7 @@ export function Studio({ userId, spaces, google, calendar, calendarConnected }: 
         {calendarConnected && <Button type="submit" variant="outline" name="intent" value="disconnect">Disconnect calendar</Button>}
       </form>}
     </section>}
-    {space?.role === "OWNER" && <form className="panel" key={space.organization.id + space.organization.currency} onSubmit={event => {
+    {space?.role === "OWNER" && <form className="panel studio-card studio-settings studio-form" key={space.organization.id + space.organization.currency} onSubmit={event => {
       event.preventDefault();
       const value = new FormData(event.currentTarget).get("currency");
       if (value === "USD" || value === "NGN") void save({ action: "currency", orgId: space.organization.id, currency: value });
@@ -118,24 +118,37 @@ export function Studio({ userId, spaces, google, calendar, calendarConnected }: 
       {section === "calendar" && <MentorCalendar org={space.organization.id} zone={space.organization.zone} />}
       <div hidden={section !== "availability"}><ScheduleForm space={space} save={save} onboarding={onboarding}
         finish={() => router.replace("/studio?section=calendar", { scroll: false })} /></div>
-      <div hidden={section !== "offers"}><section className="panel"><h2>Publish an offer</h2>
-        <form onSubmit={async e => { e.preventDefault(); const form = e.currentTarget; const values = new FormData(form);
+      <div hidden={section !== "offers"}><div className="offers-layout">
+        <section className="panel studio-card"><h2>Publish an offer</h2>
+        <form className="studio-form" onSubmit={async e => { e.preventDefault(); const form = e.currentTarget; const values = new FormData(form);
           if (await save({ action: "publish", orgId: space.organization.id, title: String(values.get("title")), priceMinor: priceMinor(values), currency: space.organization.currency === "USD" ? "USD" : "NGN",
             capacity: Number(values.get("capacity")), duration: Number(values.get("duration")), buffer: Number(values.get("buffer")), notice: Number(values.get("notice")), horizon: Number(values.get("horizon")) })) form.reset();
         }}>
           <label>Session name<input name="title" required maxLength={80} /></label>
-          <label>Seats per session<input name="capacity" type="number" min="1" max="200" defaultValue="1" required /></label>
-          <label>Price in {space.organization.currency}<PriceInput key={space.organization.currency} /></label>
-          <label>Duration (minutes)<input name="duration" type="number" min="15" max="480" step="15" defaultValue="45" required /></label>
-          <label>Buffer on each side (minutes)<input name="buffer" type="number" min="0" max="120" step="15" defaultValue="0" required /></label>
-          <label>Minimum notice (minutes)<input name="notice" type="number" min="0" max="43200" defaultValue="60" required /></label>
-          <label>Booking horizon (days)<input name="horizon" type="number" min="1" max="90" defaultValue="30" required /></label>
+          <div className="studio-fields">
+            <label>Price in {space.organization.currency}<PriceInput key={space.organization.currency} /></label>
+            <label>Duration (minutes)<input name="duration" type="number" min="15" max="480" step="15" defaultValue="45" required /></label>
+            <label>Seats per session<input name="capacity" type="number" min="1" max="200" defaultValue="1" required /></label>
+          </div>
+          <details className="offer-options" onInvalid={event => { event.currentTarget.open = true; }}>
+            <summary>Booking rules</summary>
+            <div className="studio-fields panel">
+              <label>Buffer per side (minutes)<input name="buffer" type="number" min="0" max="120" step="15" defaultValue="0" required /></label>
+              <label>Minimum notice (minutes)<input name="notice" type="number" min="0" max="43200" step="15" defaultValue="60" required /></label>
+              <label>Booking horizon (days)<input name="horizon" type="number" min="1" max="90" defaultValue="30" required /></label>
+            </div>
+          </details>
           <Button type="submit">Publish offer</Button>
         </form>
-        {!!space.mentor?.offers.length && <><h3>Published sessions</h3><ul>{space.mentor.offers.map(offer => <li key={offer.id}>{offer.title}</li>)}</ul>
+        </section>
+        {!!space.mentor?.offers.length && <section className="panel studio-card published-offers"><h2>Published sessions</h2>
+          <ul>{space.mentor.offers.map(offer => <li key={offer.id}><strong>{offer.title}</strong>
+            <span className="note">{offer.duration} min · {offer.capacity === 1 ? "One to one" : offer.capacity + " seats"} · {offer.priceMinor === 0 ? "Free" :
+              new Intl.NumberFormat("en-NG", { style: "currency", currency: offer.currency }).format(offer.priceMinor / 100)}</span>
+          </li>)}</ul>
           <ActionLink href={"/" + space.organization.slug}>View shareable booking page</ActionLink>
-          <p className="note">If the page has no dates, check weekly hours, time off, and whether the session and its buffers fit inside an opening.</p></>}
-        </section></div>
+        </section>}
+      </div></div>
       <div hidden={section !== "bookings"}>
       {!space.mentor?.offers.length && <p className="note">To schedule your first booking, <Link className="inline-link" href="/studio?section=offers">publish a session offer</Link>.</p>}
       {!!space.mentor?.offers.length && <MentorBooking key={space.organization.id} space={space} />}

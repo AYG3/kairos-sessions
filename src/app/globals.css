@@ -83,7 +83,31 @@ button:disabled { opacity: .55; cursor: default; }
   background: transparent; border: 0; border-radius: 0;
   padding: 0 clamp(1rem, 2vw, 1.5rem) 1.5rem;
 }
-.contact-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); column-gap: 1rem; }
+.dashboard .studio-card { padding: clamp(1rem, 2vw, 1.5rem); }
+.studio-card h2 { font-size: clamp(1.45rem, 2.25vw, 1.85rem); margin-bottom: .65rem; }
+.studio-settings { max-width: 54rem; margin-bottom: .75rem; }
+.studio-form { display: grid; gap: .75rem; }
+.studio-form > button { justify-self: start; margin: 0; min-height: 44px; padding-block: .55rem; }
+.studio-form h3, .studio-form label, .studio-form p, .studio-form .choice-field { margin: 0; }
+.studio-form label, .studio-form .choice-field { min-width: 0; font-size: .94rem; }
+.studio-form input:not([type="checkbox"]) { min-width: 0; min-height: 44px; padding-block: .55rem; font-weight: 400; }
+.studio-form .choice-trigger > span:first-child { overflow-wrap: anywhere; }
+.studio-fields {
+  display: grid; align-items: end; gap: .65rem .9rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.studio-fields-pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.studio-form .studio-terms { display: flex; gap: .55rem; align-items: baseline; font-weight: 400; }
+.studio-form .studio-terms input { width: auto; flex: none; margin: 0; }
+.offers-layout { display: grid; gap: 1rem; align-items: start; grid-template-columns: minmax(0, 1fr); max-width: 74rem; }
+@container (min-width: 60rem) {
+  .offers-layout:has(.published-offers) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+}
+.dashboard .offer-options { margin: 0; border: 1px solid var(--line); background: var(--subtle); }
+.dashboard .offer-options > summary { padding: .55rem .75rem; font-size: .94rem; min-height: 44px; }
+.dashboard .offer-options > .panel { padding: 0 .75rem .75rem; }
+.published-offers li { display: grid; gap: .15rem; padding: .55rem 0; border-block-start: 1px solid var(--line); overflow-wrap: anywhere; }
+.published-offers .secondary-link { margin-top: .45rem; }
 .availability-editor { max-width: 56rem; }
 .availability-day { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: .75rem; border-top: 1px solid var(--line); padding: .35rem 0; }
 .availability-editor .availability-toggle { display: flex; align-items: center; gap: .5rem; margin: 0; min-height: 44px; }
@@ -144,10 +168,13 @@ button:disabled { opacity: .55; cursor: default; }
 .workspace-form .field-hint { color: var(--muted); }
 .workspace-form .field-error { color: var(--danger); }
 .workspace-form input[aria-invalid=true] { border-color: var(--danger); }
-.calendar-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
-.week-navigation { align-items: flex-end; gap: .5rem; margin-bottom: .75rem; }
-.week-navigation > label, .week-navigation > button { margin: 0; }
-.week-navigation input, .week-navigation > button { height: 3rem; }
+.calendar-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .65rem; }
+.calendar-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: end; }
+.mentor-calendar .calendar-zone { margin: 0 0 .55rem; }
+.mentor-calendar .calendar-tools > label, .mentor-calendar .calendar-tools > button { margin: 0; }
+.calendar-tools > label { font-size: .875rem; min-width: 0; }
+.calendar-tools > button, .week-navigation input { height: 44px; padding: .5rem .7rem; }
+.calendar-tools .calendar-icon { display: grid; place-items: center; width: 44px; padding: 0; flex: none; }
 .calendar-tools [aria-pressed="true"] { background: var(--primary); color: white; }
 .calendar-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 1rem; }
 .calendar-week > section { border-top: 2px solid var(--control); padding: .5rem; min-width: 0; }
@@ -259,6 +286,42 @@ input::placeholder { color: var(--muted); }
 .nav-drawer nav a[aria-current], .rail-content nav a[aria-current] { color: var(--accent); background: var(--selected); box-shadow: inset 3px 0 var(--accent); }
 .nav-drawer .appearance { width: fit-content; margin: 1.25rem .75rem; }
 .studio-shell { max-width: 82rem; }
+.studio-auth-shell > .site-header { min-height: 4.25rem; padding-block: .75rem; gap: .65rem; }
+.studio-auth {
+  width: min(100%, 27rem); margin: clamp(2rem, 7vh, 5rem) auto 0;
+  padding: clamp(1.15rem, 4vw, 2rem); border-radius: 1.25rem;
+  box-shadow: 0 10px 32px color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.auth-heading { margin-bottom: 1.35rem; }
+.auth-heading .auth-context { margin: 0 0 .4rem; font-size: .875rem; font-weight: 650; color: var(--accent); }
+.auth-heading h1 { margin: 0; font-size: clamp(2rem, 7vw, 2.65rem); letter-spacing: -.035em; }
+.auth-form, .auth-alternative { display: grid; gap: .9rem; }
+.auth-form label { margin: 0 0 .35rem; font-size: .94rem; }
+.auth-form input { min-height: 46px; font-size: 1rem; }
+.auth-form .note { margin: .35rem 0 0; }
+.auth-password { position: relative; }
+.auth-password input { padding-inline-end: 3rem; }
+.password-toggle {
+  display: grid; place-items: center; position: absolute; inset: 1px 1px 1px auto;
+  width: 44px; border-radius: .45rem; cursor: pointer; color: var(--muted);
+}
+.password-toggle:hover { color: var(--ink); background: var(--subtle); }
+.password-toggle:focus-visible { outline-offset: -3px; }
+.auth-form > button, .auth-alternative > button { min-height: 46px; }
+.auth-alternative { margin-top: 1rem; gap: .65rem; }
+.auth-divider { display: flex; align-items: center; gap: .65rem; color: var(--muted); font-size: .85rem; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.auth-switch {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  column-gap: .45rem; margin-top: 1rem; border-top: 1px solid var(--line); padding-top: .35rem;
+  font-size: .9rem; color: var(--muted);
+}
+.auth-switch button { min-height: 44px; font-weight: 650; cursor: pointer; }
+@media (max-width: 420px) {
+  .studio-auth-shell .wordmark { font-size: clamp(1rem, 5vw, 1.15rem); gap: .35rem; }
+  .studio-auth-shell .brand-mark { font-size: 1.05rem; padding-inline: .42rem; }
+  .studio-auth-shell .appearance span { width: 1.75rem; }
+}
 .studio-shell:has(.dashboard) { max-width: none; padding: 0; }
 .dashboard { display: grid; grid-template-columns: clamp(14rem, 19vw, 17rem) minmax(0, 1fr); align-items: start; min-height: 100dvh; margin: 0; }
 .dashboard-content, .dashboard-content fieldset { min-width: 0; }

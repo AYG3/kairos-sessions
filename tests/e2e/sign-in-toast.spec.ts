@@ -16,8 +16,18 @@ test("returning mentor sees one green sign-in toast after a slow Studio refresh"
     Object.defineProperty(window, "sessionStorage", { get() { throw new DOMException("Storage unavailable", "SecurityError"); } });
   });
   await page.goto("/studio");
+  const title = page.getByRole("heading", { name: "Sign in", exact: true });
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(title).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await expect(page.getByRole("link", { name: "Kairos Sessions home" })).toHaveAttribute("href", "/");
   await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByLabel("Password").fill("wrong-password");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const notifications = page.locator('[data-sonner-toaster]');
   const error = notifications.locator('[data-type="error"]').filter({ hasText: /invalid email or password/i });
@@ -25,7 +35,7 @@ test("returning mentor sees one green sign-in toast after a slow Studio refresh"
   await expect(error).toHaveCSS("background-color", "rgb(165, 38, 39)");
   await expect(notifications).toHaveCSS("position", "fixed");
   await expect(page.locator("form")).not.toContainText(/invalid email or password/i);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.route("**/studio?*", async route => {
     const response = await route.fetch();
     // The workspace arrives after a toast emitted on the login form would expire.
