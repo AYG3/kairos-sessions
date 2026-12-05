@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { ActionLink } from "@/components/ui/action-link";
 import { Button } from "@/components/ui/button";
 import { cancellationTerms, type Policy } from "@/lib/cancellation-policy";
 
@@ -66,8 +66,10 @@ export function Reservation({ offerId, policy, bundleSize, bundlePrice, testChec
 
   const format = (value: number) => new Intl.DateTimeFormat("en-GB", { timeZone: zone, dateStyle: "medium", timeStyle: "short" }).format(value);
   return <div>
-    {manageKey && <Link href={"/booking/manage#" + manageKey}>Private booking management link</Link>}
-    {receiptReference && <Link href={"/checkout/return?reference=" + encodeURIComponent(receiptReference)}>View test payment receipt</Link>}
+    {(manageKey || receiptReference) && <div className="booking-links">
+      {manageKey && <ActionLink href={"/booking/manage#" + manageKey}>Manage booking</ActionLink>}
+      {receiptReference && <ActionLink href={"/checkout/return?reference=" + encodeURIComponent(receiptReference)}>View test payment receipt</ActionLink>}
+    </div>}
     {held ? <section><h3>Time held</h3><p>{format(held.start)} · {zone}</p>
       <p>Time remaining · {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}</p>
       <p className="note">{testCheckout ? "Use Paystack test payment details to confirm this booking." : "This hold expires automatically. Online checkout is unavailable for this offer."}</p>

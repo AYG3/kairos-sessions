@@ -53,7 +53,7 @@ export function LoginForm({ initialSignup = false }: { initialSignup?: boolean }
     {signup && <label>Your name<input name="name" autoComplete="name" required maxLength={80} /></label>}
     <label>Email<input name="email" type="email" autoComplete="email" required /></label>
     <label>Password<input name="password" type="password" minLength={8} autoComplete={signup ? "new-password" : "current-password"} required /></label>
-    <Button type="submit" disabled={pending}>{signup ? "Create account" : "Sign in"}</Button>
+    <Button type="submit" disabled={pending}>{pending ? (signup ? "Creating account…" : "Signing in…") : (signup ? "Create account" : "Sign in")}</Button>
     <Button variant="outline" disabled={pending} onClick={() => { setSignup(!signup); toast.dismiss("auth-error"); }}>{signup ? "Use existing account" : "New mentor account"}</Button>
   </form></section>;
 }

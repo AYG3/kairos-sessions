@@ -36,6 +36,7 @@ test("a mentor publishes from a fresh workspace and a learner sees the same inst
   await page.getByRole("button", { name: "Add weekly hours" }).click();
   await page.getByRole("button", { name: "Save availability" }).click();
   await expect.poll(async () => (await (await page.request.get("/api/studio")).json()).spaces[0].mentor.rules.length).toBe(1);
+  await page.getByRole("link", { name: "Session offers" }).click();
   await page.getByLabel("Session name").fill("Career review");
   await page.getByLabel("Price in NGN").fill("1200.75");
   await page.getByRole("button", { name: "Publish offer" }).click();
@@ -57,6 +58,15 @@ test("a mentor publishes from a fresh workspace and a learner sees the same inst
     await publicPage.getByRole("option", { name: "UTC", exact: true }).click();
     await expect(slot).toHaveAttribute("datetime", instant!);
     await expect(slot).not.toHaveText(localTime!);
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(page.getByRole("navigation", { name: "Studio sections" })).toBeInViewport();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Studio menu" }).click();
+    await page.getByRole("dialog").getByRole("link", { name: "Availability" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Availability", exact: true })).toBeInViewport();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Remove interval" })).toBeVisible();
     await page.getByRole("button", { name: "Remove interval" }).click();
     await page.getByRole("button", { name: "Save availability" }).click();
     await expect.poll(async () => (await (await page.request.get("/api/studio")).json()).spaces[0].mentor.rules.length).toBe(0);

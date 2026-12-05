@@ -8,14 +8,14 @@ import { Studio } from "./studio";
 
 async function Workspace({ searchParams }: Pick<PageProps<"/studio">, "searchParams">) {
   const requestHeaders = await headers();
-  if (!process.env.DATABASE_URL) return <p>Mentor setup needs a connected PostgreSQL database. Follow the database setup in the project README.</p>;
+  if (!process.env.DATABASE_URL) return <><SiteHeader /><p>Mentor setup needs a connected PostgreSQL database. Follow the database setup in the project README.</p></>;
   const session = await auth().api.getSession({ headers: requestHeaders });
-  if (!session) return <LoginForm initialSignup={(await searchParams).mode === "signup"} />;
+  if (!session) return <><SiteHeader showHome={false} /><LoginForm initialSignup={(await searchParams).mode === "signup"} /></>;
   const spaces = await workspaces(session.user.id);
   return <Studio userId={session.user.id} spaces={spaces} />;
 }
 
 export default function Page({ searchParams }: PageProps<"/studio">) {
-  return <main><SiteHeader />
+  return <main className="studio-shell">
     <Suspense fallback={<p>Loading workspace…</p>}><Workspace searchParams={searchParams} /></Suspense></main>;
 }

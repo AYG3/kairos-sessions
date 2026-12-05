@@ -38,7 +38,7 @@ function Roster({ url, version, refresh, upcoming }: { url: string; version: num
     {upcoming && <BookingChanges identity={{ id: person.id }} onChange={refresh} />}</li>)}</ul> : <p>No confirmed learners yet.</p>;
 }
 
-function Schedule({ org, zone }: { org: string; zone: string }) {
+export function MentorCalendar({ org, zone }: { org: string; zone: string }) {
   const [day, setDay] = useState("");
   const [list, setList] = useState(false);
   const [selected, select] = useState("");
@@ -58,7 +58,7 @@ function Schedule({ org, zone }: { org: string; zone: string }) {
       <strong>{s.title}</strong><span>{s.confirmed} of {s.capacity} confirmed</span></button></li>;
   }
   return <section className="panel mentor-calendar"><p>Session times in {zone}</p>
-    <div className="calendar-tools"><Button variant="outline" disabled={!week} onClick={() => showWeek(monday.minus({ weeks: 1 }).toISODate()!)}>Previous week</Button>
+    <div className="calendar-tools week-navigation"><Button variant="outline" disabled={!week} onClick={() => showWeek(monday.minus({ weeks: 1 }).toISODate()!)}>Previous week</Button>
       <label>Week containing<input type="date" value={week?.week || day} onChange={e => showWeek(e.target.value)} /></label>
       <Button variant="outline" disabled={!week} onClick={() => showWeek(monday.plus({ weeks: 1 }).toISODate()!)}>Next week</Button>
       <Button variant="outline" onClick={() => { showWeek(""); refresh(); }}>This week</Button></div>
@@ -74,10 +74,4 @@ function Schedule({ org, zone }: { org: string; zone: string }) {
         {active && <section><h3>{active.title} · Confirmed learners</h3>
           <Roster key={active.id} url={base + "&session=" + active.id} version={version} refresh={refresh} upcoming={active.start > week.asOf} /></section>}</>}
   </section>;
-}
-
-export function MentorCalendar({ org, zone }: { org: string; zone: string }) {
-  const [open, setOpen] = useState(false);
-  return <details onToggle={e => setOpen(e.currentTarget.open)}><summary>My session calendar</summary>
-    {open && <Schedule org={org} zone={zone} />}</details>;
 }

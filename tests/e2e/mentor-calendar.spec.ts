@@ -45,7 +45,7 @@ test("mentor calendar uses local week boundaries and private rosters", async ({ 
   expect(week.week).toBe("2027-03-08");
   expect(week.sessions.map((s: { confirmed: number }) => s.confirmed)).toEqual([1, 0]);
   await page.goto("/studio");
-  await page.getByText("My session calendar", { exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Calendar", exact: true })).toBeVisible();
   await page.getByLabel("Week containing").fill("2027-03-14");
   await page.getByRole("button", { name: "List", exact: true }).click();
   await page.getByRole("button", { name: /Portfolio critique.*1 of 4/ }).click();

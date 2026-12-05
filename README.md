@@ -13,8 +13,8 @@ Keep your existing `.env.local`. On a new machine copy `.env.example` to `.env.l
 Connect the local database described below and run `npm run db:deploy`. Set `BETTER_AUTH_SECRET` to a random secret of at least 32 characters and `BETTER_AUTH_URL` to the exact browser origin (for example, `http://localhost:3000`). Restart the server after changing these values.
 
 1. Open `/studio`, create a mentor account, and choose an organization name, public address and schedule time zone.
-2. Add weekly hours and save availability. Breaks repeat weekly. Time off covers both selected dates in the organization's time zone. Intervals can cross midnight.
-3. Publish a session with its NGN price, duration, buffers, minimum notice and horizon. One seat creates a private offer. For a group, choose a capacity above one and schedule each occurrence under **Manage session reservations**. The studio asks for occurrence and manual booking times in UTC.
+2. In **Availability**, add weekly hours and save availability. Breaks repeat weekly. Time off covers both selected dates in the organization's time zone. Intervals can cross midnight.
+3. In **Session offers**, publish a session with its NGN price, duration, buffers, minimum notice and horizon. One seat creates a private offer. For a group, choose a capacity above one and schedule each occurrence under **Manage session reservations**. The studio asks for occurrence and manual booking times in UTC.
 4. To add a teammate, ask them to create their own account and share the account ID shown in the studio. The owner adds that ID to the workspace. Each mentor manages their own schedule and offers.
 
 The production-mode browser suite creates test users, memberships and offers. Set `REQUIRE_DATABASE=1` only with a disposable migrated test database.
@@ -38,7 +38,7 @@ To reproduce the concurrency check, export the disposable database's `DATABASE_U
 
 ### Reminder queue
 
-Apply the reminder outbox migration to a disposable database. Set `REMINDER_MODE=capture` and a server-only `CRON_SECRET` of at least 32 characters, then restart the app. Confirm a manual booking in Studio and POST to `/api/jobs/drain-reminders` with `Authorization: Bearer <CRON_SECRET>`. Open **Studio → Confirmation and reminder log → Load latest reminders** to inspect the captured text. Capture mode stores previews locally in the configured database.
+Apply the reminder outbox migration to a disposable database. Set `REMINDER_MODE=capture` and a server-only `CRON_SECRET` of at least 32 characters, then restart the app. Confirm a manual booking in Studio and POST to `/api/jobs/drain-reminders` with `Authorization: Bearer <CRON_SECRET>`. Open **Studio → Reminders → Confirmation and reminder log → Load latest reminders** to inspect the captured text. Capture mode stores previews locally in the configured database.
 
 A confirmation schedules reminders whose 24-hour or one-hour deadline is still ahead. A move replaces the pending schedule. Cancellation suppresses outstanding messages. The drain processes up to 20 jobs per call with two-minute leases and exponential retry delays starting at 30 seconds. After five unsuccessful attempts, the log flags the job as dead. The migration schedules future reminders for existing confirmed bookings and skips historical confirmations.
 
@@ -46,9 +46,9 @@ For H4, the owner verifies sender identities and consenting test recipients and 
 
 ### Paystack test checkout
 
-1. The account owner creates a test subaccount in Paystack and saves its `ACCT_…` code under **Studio → Test checkout settings**. Set the server's `PAYSTACK_TEST_SECRET_KEY` and the canonical preview origin in `BETTER_AUTH_URL`.
+1. The account owner creates a test subaccount in Paystack and saves its `ACCT_…` code under **Studio → Payments & policies → Test checkout settings**. Set the server's `PAYSTACK_TEST_SECRET_KEY` and the canonical preview origin in `BETTER_AUTH_URL`.
 2. Apply the checkout migrations to the staging database and register the stable HTTPS preview URL ending in `/api/payments/webhook` in the Paystack test dashboard. Use test payment details on a paid hold. Verify the receipt, the subaccount on the provider transaction, and a signed webhook delivery.
-3. For recovery, set a random server-only `CRON_SECRET` of at least 32 characters. Configure a scheduler to POST to `/api/jobs/reconcile-payments` with `Authorization: Bearer <secret>` nightly. Each call checks up to ten due pending references. Repeat bounded calls to cover a larger backlog. Owners can inspect mismatches and refunds owed in **Studio → Payments needing attention**.
+3. For recovery, set a random server-only `CRON_SECRET` of at least 32 characters. Configure a scheduler to POST to `/api/jobs/reconcile-payments` with `Authorization: Bearer <secret>` nightly. Each call checks up to ten due pending references. Repeat bounded calls to cover a larger backlog. Owners can inspect mismatches and refunds owed in **Studio → Payments & policies → Payments needing attention**.
 
 Verification checks the provider's test domain, reference, amount and currency. The receipt uses the learner's private booking key in the originating tab. A verified late payment reclaims available capacity under the mentor lock or creates a single refund obligation. A cancellation displays the exact refund or credit before confirmation. The app submits each new cash refund once with the Paystack test key. Signed notifications, receipt checks and the reconciliation job verify the outcome. Owners should inspect failed refunds and unresolved submissions in Studio and compare the reference, amount and merchant note with the Paystack test dashboard before intervening.
 

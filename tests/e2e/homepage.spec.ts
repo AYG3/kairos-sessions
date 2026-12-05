@@ -9,7 +9,10 @@ test("homepage links and appearance work across routes and reloads", async ({ pa
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("One booking link for your mentoring sessions.");
   await expect(page.getByRole("link", { name: "Create your workspace" }).first()).toHaveCSS("background-color", "rgb(49, 85, 231)");
   expect(await root.evaluate(el => el.scrollWidth <= innerWidth)).toBeTruthy();
-  await page.getByRole("group", { name: "Appearance" }).getByText("Light", { exact: true }).click();
+  await page.getByRole("button", { name: "Site menu" }).click();
+  await page.getByRole("dialog").getByText("Light", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Site menu" })).toBeFocused();
   await expect(root).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(root).toHaveAttribute("data-theme", "light");
@@ -24,7 +27,11 @@ test("homepage links and appearance work across routes and reloads", async ({ pa
   await page.emulateMedia({ colorScheme: "light" });
   await expect(root).toHaveAttribute("data-theme", "light");
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/studio");
+  await page.getByRole("button", { name: "Site menu" }).click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/studio");
+  await page.getByRole("dialog").getByRole("link", { name: "How it works" }).click();
+  await expect(page).toHaveURL(/#how-it-works$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("link", { name: "Create your workspace" }).first().click();
   await expect(page).toHaveURL(/\/studio\?mode=signup$/);
   if (process.env.REQUIRE_DATABASE === "1") await expect(page.getByRole("button", { name: "Create account", exact: true })).toBeVisible();
