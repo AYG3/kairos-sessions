@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { connection, NextRequest, NextResponse } from "next/server";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { calendarConfigured, calendarRedirect, calendarScope, googleToken, seal, unseal } from "@/server/google-calendar";
 
 export async function GET(request: NextRequest) {
+  await connection();
   if (!calendarConfigured()) return new Response(null, { status: 503 });
   const destination = new URL("/studio?section=workspace", process.env.BETTER_AUTH_URL);
   try {

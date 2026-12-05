@@ -7,7 +7,8 @@ const filters = z.object({ org: z.uuid(), day: z.iso.date().optional(), session:
 const headers = { "Cache-Control": "private, no-store" };
 
 export async function GET(request: Request) {
-  const user = (await auth().api.getSession({ headers: request.headers }))?.user;
+  const requestHeaders = request.headers;
+  const user = (await auth().api.getSession({ headers: requestHeaders }))?.user;
   if (!user) return new Response(null, { status: 401 });
   const params = filters.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!params.success) return new Response(null, { status: 400 });

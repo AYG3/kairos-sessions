@@ -5,7 +5,8 @@ import { BookingError } from "@/server/booking/reservations";
 import { manageBooking, managementSchema } from "@/server/booking/manage";
 
 export async function GET(request: Request) {
-  const user = (await auth().api.getSession({ headers: request.headers }))?.user;
+  const requestHeaders = request.headers;
+  const user = (await auth().api.getSession({ headers: requestHeaders }))?.user;
   if (!user) return new Response(null, { status: 401 });
   const id = z.uuid().safeParse(new URL(request.url).searchParams.get("org"));
   if (!id.success) return new Response(null, { status: 400 });

@@ -36,6 +36,12 @@ To reproduce the concurrency check, export the disposable database's `DATABASE_U
 
 ## Verification
 
+### Netlify runtime
+
+Use `npm run build` and the Netlify Next.js runtime. Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` in the Netlify deploy context that will serve the site. If scoping variables, include **Functions**. Use the deployed HTTPS origin for `BETTER_AUTH_URL`.
+
+Use the Supabase runtime pooler URL for `DATABASE_URL`. For a Supabase connection that uses the project CA, paste the PEM contents of `certs/supabase-prod-ca-2021.crt` as `DATABASE_SSL_CA` and omit the local `sslrootcert` file path from the URL. The app verifies the database certificate using that CA. Supply `DIRECT_URL` to the separate migration runner. After redeploying, verify that `/api/ready` returns `{"ready":true}`, then test Studio sign-in.
+
 ### Reminder queue
 
 Apply the reminder outbox migration to a disposable database. Set `REMINDER_MODE=capture` and a server-only `CRON_SECRET` of at least 32 characters, then restart the app. Confirm a manual booking in Studio and POST to `/api/jobs/drain-reminders` with `Authorization: Bearer <CRON_SECRET>`. Open **Studio → Reminders → Confirmation and reminder log → Load latest reminders** to inspect the captured text. Capture mode stores previews locally in the configured database.

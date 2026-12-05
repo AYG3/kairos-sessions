@@ -3,7 +3,8 @@ import { commandSchema } from "@/server/tenancy/input";
 import { applyCommand, isConflict, StudioError, workspaces } from "@/server/tenancy/studio";
 
 export async function GET(request: Request) {
-  const session = await auth().api.getSession({ headers: request.headers });
+  const requestHeaders = request.headers;
+  const session = await auth().api.getSession({ headers: requestHeaders });
   if (!session) return Response.json({ error: "Sign in to continue." }, { status: 401 });
   return Response.json({ user: { id: session.user.id, name: session.user.name }, spaces: await workspaces(session.user.id) },
     { headers: { "Cache-Control": "private, no-store" } });
