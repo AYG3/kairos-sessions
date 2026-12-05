@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "./ui/button";
 import { cancellationTerms, type Policy } from "@/lib/cancellation-policy";
 
-type Quote = { original: string; canMove: boolean; policy: Policy; amount: number; credits: number };
+type Quote = { currency: string; original: string; canMove: boolean; policy: Policy; amount: number; credits: number };
 
 export function BookingChanges({ identity, onChange }: { identity: { key: string } | { id: string }; onChange?: () => void }) {
   const [quote, setQuote] = useState<Quote | null>(null);
@@ -25,7 +25,7 @@ export function BookingChanges({ identity, onChange }: { identity: { key: string
   }
   return <section><Button variant="outline" disabled={busy} onClick={() => submit("quote")}>Review booking changes</Button>
     {quote && <><p>Session · {new Date(quote.original).toUTCString()}</p><p>{cancellationTerms(quote.policy)}</p>
-      <p>Refund if you cancel now · {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(quote.amount / 100)}
+      <p>Refund if you cancel now · {new Intl.NumberFormat("en-NG", { style: "currency", currency: quote.currency }).format(quote.amount / 100)}
       {quote.credits > 0 && " and one package credit"}</p>
       <Button disabled={busy} onClick={() => submit("cancel", { amount: quote.amount, credits: quote.credits, original: quote.original })}>Confirm cancellation</Button>
       {quote.canMove && <form onSubmit={e => { e.preventDefault();

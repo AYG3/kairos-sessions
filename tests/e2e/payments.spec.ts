@@ -16,7 +16,7 @@ test("test checkout, signed replays, late settlement and receipt recovery", asyn
     memberships: { create: { userId, role: "OWNER", mentor: { create: { displayName: "Test mentor" } } } } } });
   const start = new Date(); start.setUTCDate(start.getUTCDate() + 2); start.setUTCHours(9, 0, 0, 0);
   await database.weeklyRule.create({ data: { orgId, userId, weekday: start.getUTCDay() || 7, startMinute: 0, endMinute: 1440, isBreak: false } });
-  const offer = await database.offer.create({ data: { orgId, userId, title: "Career session", duration: 30, priceMinor: 125075, buffer: 0, notice: 0, horizon: 4 } });
+  const offer = await database.offer.create({ data: { orgId, userId, title: "Career session", currency: "USD", duration: 30, priceMinor: 125075, buffer: 0, notice: 0, horizon: 4 } });
   async function hold(minutes: number, email = "learner@example.com") {
     const key = randomUUID();
     const response = await request.post("/api/bookings", { data: { action: "hold", offerId: offer.id,
@@ -37,6 +37,7 @@ test("test checkout, signed replays, late settlement and receipt recovery", asyn
   const first = await hold(0);
   const [ref, repeated] = await Promise.all([initialize(first.key), initialize(first.key)]);
   expect(repeated).toBe(ref);
+  expect((await database.payment.findUniqueOrThrow({ where: { reference: ref } })).currency).toBe("USD");
   expect((await notify(ref, false)).status()).toBe(401);
   expect(await database.paymentNotice.count({ where: { reference: ref } })).toBe(0);
   const duplicates = await Promise.all([notify(ref), notify(ref)]);

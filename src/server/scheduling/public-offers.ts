@@ -31,7 +31,7 @@ export async function publishedWorkspace(slug: string, now = Date.now()) {
       }
     }
     const starts = availableStarts({ ...offer, zone: org.zone, rules: mentor.rules, busy, now });
-    return { id: offer.id, title: offer.title, priceMinor: offer.priceMinor, duration: offer.duration, capacity: offer.capacity,
+    return { id: offer.id, title: offer.title, currency: offer.currency, priceMinor: offer.priceMinor, duration: offer.duration, capacity: offer.capacity,
       bundleSize: offer.bundleSize, bundlePrice: offer.bundlePrice, mentor: mentor.displayName, starts: offer.capacity === 1 ? starts : starts.filter(start => groups.has(start)) };
   }));
   return offers.length ? { name: org.name, zone: org.zone, policy: policySchema.parse(org.policy), testCheckout: Boolean(org.testSubaccount && process.env.PAYSTACK_TEST_SECRET_KEY?.startsWith("sk_test_")), offers } : null;

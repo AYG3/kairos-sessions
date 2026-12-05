@@ -13,7 +13,7 @@ import { cancellationTerms, type Policy } from "@/lib/cancellation-policy";
 type Receipt = { state: string; expiresAt: string };
 type Saved = { key: string; start: number; paymentReference?: string };
 
-export function Reservation({ offerId, policy, bundleSize, bundlePrice, testCheckout, start, zone, clear }: { offerId: string; policy: Policy; bundleSize: number; bundlePrice: number | null; testCheckout: boolean; start: number | null; zone: string; clear: () => void }) {
+export function Reservation({ currency, offerId, policy, bundleSize, bundlePrice, testCheckout, start, zone, clear }: { currency: string; offerId: string; policy: Policy; bundleSize: number; bundlePrice: number | null; testCheckout: boolean; start: number | null; zone: string; clear: () => void }) {
   const router = useRouter();
   const storage = "kairos:hold:" + offerId;
   const [held, setHeld] = useState<(Saved & Receipt) | null>(null);
@@ -74,7 +74,7 @@ export function Reservation({ offerId, policy, bundleSize, bundlePrice, testChec
       <p>Time remaining · {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, "0")}</p>
       <p className="note">{testCheckout ? "Use Paystack test payment details to confirm this booking." : "This hold expires automatically. Online checkout is unavailable for this offer."}</p>
       {testCheckout && bundlePrice && <><SearchSelect label="Checkout option" value={bundle ? "package" : "single"} onChange={v => setBundle(v === "package")}
-        options={[{ value: "single", label: "Single session" }, { value: "package", label: bundleSize + " sessions · NGN " + (bundlePrice / 100).toFixed(2) + " total" }]} />
+        options={[{ value: "single", label: "Single session" }, { value: "package", label: bundleSize + " sessions · " + new Intl.NumberFormat("en-NG", { style: "currency", currency }).format(bundlePrice / 100) + " total" }]} />
         {bundle && "Includes this session. Credits never expire, apply to this email and offer, and return on mentor cancellation or within the full-refund window."}</>}
       {testCheckout && <Button disabled={pending} onClick={async () => {
         setPending(true);

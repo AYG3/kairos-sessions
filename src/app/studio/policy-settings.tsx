@@ -1,5 +1,6 @@
 "use client";
 
+import { PriceInput, priceMinor } from "@/components/ui/price-input";
 import { SearchSelect } from "@/components/ui/search-select";
 
 import { toast } from "sonner";
@@ -11,6 +12,9 @@ import { policySchema, type Policy } from "@/lib/cancellation-policy";
 import type { Space, Save } from "./studio";
 
 export function PolicySettings({ space, save }: { space: Space; save: Save }) {
+  const paidOffers = (space.mentor?.offers ?? []).filter(offer => offer.priceMinor > 0);
+  const [offerId, setOfferId] = useState("");
+  const selectedOffer = paidOffers.find(offer => offer.id === offerId) ?? paidOffers[0];
   const policy = policySchema.parse(space.organization.policy);
   const labels: Record<keyof Policy, string> = { fullHours: "Full refund cutoff (hours)", partialHours: "Partial refund cutoff (hours)",
     partialPercent: "Partial refund (%)", moveHours: "Reschedule cutoff (hours)", maxMoves: "Maximum learner reschedules" };
@@ -20,12 +24,12 @@ export function PolicySettings({ space, save }: { space: Space; save: Save }) {
     void save({ action: "policy", orgId: space.organization.id, policy: updated });
   }}><h3>Policy for new bookings</h3>{(Object.keys(labels) as (keyof Policy)[]).map(key => <label key={key}>{labels[key]}
     <input name={key} type="number" min="0" required defaultValue={policy[key]} /></label>)}<Button type="submit">Save policy</Button></form>
-  {!!space.mentor?.offers.some(o => o.priceMinor > 0) && <form className="panel" onSubmit={e => {
+  {selectedOffer && <form className="panel" onSubmit={e => {
     e.preventDefault(); const data = new FormData(e.currentTarget);
     void save({ action: "package", orgId: space.organization.id, offerId: String(data.get("offerId")), size: Number(data.get("units")),
-      price: Math.round(Number(data.get("price")) * 100), acceptTerms: true });
-  }}><h3>Publish a test package</h3><SearchSelect label="Offer" name="offerId" options={space.mentor.offers.filter(o => o.priceMinor > 0).map(o => ({ value: o.id, label: o.title }))} />
-  <label>Total sessions<input type="number" name="units" min="2" max="100" required /></label><label>Total package price (NGN)<input type="number" name="price" min=".01" step=".01" required /></label>
+      price: priceMinor(data), acceptTerms: true });
+  }}><h3>Publish a test package</h3><SearchSelect label="Offer" name="offerId" value={selectedOffer.id} onChange={setOfferId} options={paidOffers.map(o => ({ value: o.id, label: o.title }))} />
+  <label>Total sessions<input type="number" name="units" min="2" max="100" required /></label><label>Total package price ({selectedOffer.currency})<PriceInput key={selectedOffer.id} positive /></label>
   <label><input type="checkbox" required /> Accept test terms: credits never expire, apply to the same learner and offer, and return on mentor cancellation or within the full-refund window.</label>
   <Button type="submit">Publish test package</Button></form>}</details>;
 }

@@ -16,6 +16,7 @@ const rule = z.object({
 }).refine(value => value.startMinute !== value.endMinute, "Choose distinct start and end times.");
 
 export const commandSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("currency"), orgId, currency: z.enum(["NGN", "USD"]) }),
   z.object({ action: z.literal("policy"), orgId, policy: policySchema }),
   z.object({ action: z.literal("package"), orgId, offerId: z.uuid(), size: z.number().int().min(2).max(100), price: z.number().int().positive().max(2147483647), acceptTerms: z.literal(true) }),
   z.object({ action: z.literal("payout"), orgId, code: z.string().trim().regex(/^ACCT_[a-zA-Z0-9]{4,64}$/, "Enter the Paystack test subaccount code.") }),
@@ -30,7 +31,7 @@ export const commandSchema = z.discriminatedUnion("action", [
     rules: z.array(rule).max(60),
     timeOff: z.array(z.object({ first: day, last: day }).refine(value => value.last >= value.first, "Check the time-off dates.")).max(32),
   }),
-  z.object({ action: z.literal("publish"), orgId, title: label,
+  z.object({ action: z.literal("publish"), orgId, title: label, currency: z.enum(["NGN", "USD"]).default("NGN"),
     capacity: z.number().int().min(1).max(200).optional(),
     priceMinor: z.number().int().min(0).max(2147483647), duration: quarter.min(15).max(480),
     buffer: quarter.min(0).max(120), notice: z.number().int().min(0).max(43200), horizon: z.number().int().min(1).max(90),

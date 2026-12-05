@@ -14,6 +14,7 @@ import { StudioNavigation, useStudioNavigation } from "./studio-navigation";
 import { ScheduleForm } from "./weekly-form";
 import { MentorBooking } from "./mentor-booking";
 import { WorkspaceForm } from "./workspace-form";
+import { PriceInput, priceMinor } from "@/components/ui/price-input";
 import { SearchSelect } from "@/components/ui/search-select";
 import { MentorCalendar } from "./mentor-calendar";
 import { PaymentReview } from "./payment-review";
@@ -63,7 +64,7 @@ export function Studio({ userId, spaces }: { userId: string; spaces: Space[] }) 
   };
 
   return <section className="studio dashboard"><StudioNavigation navigation={navigation} workspace={space?.organization.name}
-    switcher={space && <fieldset disabled={busy}><SearchSelect label="Workspace" value={space.organization.id} onChange={select} options={spaces.map(item => ({ value: item.organization.id, label: item.organization.name }))} /></fieldset> onSignOut={async () => { try {
+    switcher={space && <fieldset disabled={busy}><SearchSelect label="Workspace" value={space.organization.id} onChange={select} options={spaces.map(item => ({ value: item.organization.id, label: item.organization.name }))} /></fieldset>} onSignOut={async () => { try {
       const result = await authClient.signOut();
       if (result.error) throw new Error();
       toast.success("Signed out."); router.refresh();
@@ -72,6 +73,17 @@ export function Studio({ userId, spaces }: { userId: string; spaces: Space[] }) 
 
     <fieldset disabled={busy}>
     <div hidden={section !== "workspace"}>
+    {space?.role === "OWNER" && <form className="panel" key={space.organization.id + space.organization.currency} onSubmit={event => {
+      event.preventDefault();
+      const value = new FormData(event.currentTarget).get("currency");
+      if (value === "USD" || value === "NGN") void save({ action: "currency", orgId: space.organization.id, currency: value });
+    }}>
+      <SearchSelect label="Currency for new offers" name="currency" defaultValue={space.organization.currency} options={[
+        { value: "NGN", label: "Nigerian naira (NGN)" }, { value: "USD", label: "US dollar (USD)" }
+      ]} />
+      <p className="note">Published offers and their packages keep their original currency.</p>
+      <Button type="submit">Save currency</Button>
+    </form>}
     <p className="note">Your mentor account ID · <code>{userId}</code></p>
     <details open={!spaces.length || undefined}><summary>Create a workspace</summary>
       <WorkspaceForm save={save} /></details></div>
@@ -80,12 +92,12 @@ export function Studio({ userId, spaces }: { userId: string; spaces: Space[] }) 
       <div hidden={section !== "availability"}><ScheduleForm space={space} save={save} /></div>
       <div hidden={section !== "offers"}><section className="panel"><h2>Publish an offer</h2>
         <form onSubmit={async e => { e.preventDefault(); const form = e.currentTarget; const values = new FormData(form);
-          if (await save({ action: "publish", orgId: space.organization.id, title: String(values.get("title")), priceMinor: Math.round(Number(values.get("price")) * 100),
+          if (await save({ action: "publish", orgId: space.organization.id, title: String(values.get("title")), priceMinor: priceMinor(values), currency: space.organization.currency === "USD" ? "USD" : "NGN",
             capacity: Number(values.get("capacity")), duration: Number(values.get("duration")), buffer: Number(values.get("buffer")), notice: Number(values.get("notice")), horizon: Number(values.get("horizon")) })) form.reset();
         }}>
           <label>Session name<input name="title" required maxLength={80} /></label>
           <label>Seats per session<input name="capacity" type="number" min="1" max="200" defaultValue="1" required /></label>
-          <label>Price in NGN<input name="price" type="number" min="0" max="21474836.47" step=".01" required /></label>
+          <label>Price in {space.organization.currency}<PriceInput key={space.organization.currency} /></label>
           <label>Duration (minutes)<input name="duration" type="number" min="15" max="480" step="15" defaultValue="45" required /></label>
           <label>Buffer on each side (minutes)<input name="buffer" type="number" min="0" max="120" step="15" defaultValue="0" required /></label>
           <label>Minimum notice (minutes)<input name="notice" type="number" min="0" max="43200" defaultValue="60" required /></label>

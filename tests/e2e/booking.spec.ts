@@ -13,4 +13,11 @@ test("learner changes zone and recovers from a contested slot", async ({ page })
   await page.getByRole("button", { name: /15:00/ }).click();
   await page.getByRole("button", { name: "Review booking" }).click();
   await expect(page.getByRole("heading", { name: "Booking reviewed" })).toBeVisible();
+  const toaster = page.locator("[data-sonner-toaster]");
+  await expect(toaster).toHaveAttribute("data-x-position", "right");
+  await expect(toaster).toHaveAttribute("data-y-position", "top");
+  const success = toaster.locator('[data-type="success"]');
+  await expect(success).toBeInViewport();
+  await expect(success).toHaveCSS("background-color", "rgb(20, 99, 61)");
+  await expect(success).toHaveCSS("opacity", "1");
 });

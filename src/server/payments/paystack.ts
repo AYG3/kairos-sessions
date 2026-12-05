@@ -51,11 +51,11 @@ const refundRecord = z.object({
   id: z.number().int().positive(), status: z.string(), amount: z.number().int(),
   currency: z.string(), merchant_note: z.string(), domain: z.literal("test").optional(),
 });
-export async function providerRefund(reference: string, amount: number, operation: "create" | "find", providerId: string | null) {
+export async function providerRefund(reference: string, amount: number, currency: string, operation: "create" | "find", providerId: string | null) {
   const note = "Kairos refund " + reference;
   let record;
   if (operation === "create") {
-    record = refundRecord.parse(await request("/refund", { transaction: reference, amount, currency: "NGN", merchant_note: note }));
+    record = refundRecord.parse(await request("/refund", { transaction: reference, amount, currency, merchant_note: note }));
   } else if (providerId) {
     record = refundRecord.parse(await request("/refund/" + encodeURIComponent(providerId)));
     if (String(record.id) !== providerId) throw new CheckoutError("Refund ID mismatch.", 502);
@@ -68,6 +68,6 @@ export async function providerRefund(reference: string, amount: number, operatio
     record = matches[0];
     if (!record) return null;
   }
-  if (record.merchant_note !== note || record.currency !== "NGN" || record.amount !== amount) throw new CheckoutError("Refund verification mismatch.", 502);
+  if (record.merchant_note !== note || record.currency !== currency || record.amount !== amount) throw new CheckoutError("Refund verification mismatch.", 502);
   return record;
 }

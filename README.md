@@ -14,7 +14,7 @@ Connect the local database described below and run `npm run db:deploy`. Set `BET
 
 1. Open `/studio`, create a mentor account, and choose an organization name, public address and schedule time zone.
 2. In **Availability**, add weekly hours and save availability. Breaks repeat weekly. Time off covers both selected dates in the organization's time zone. Intervals can cross midnight.
-3. In **Session offers**, publish a session with its NGN price, duration, buffers, minimum notice and horizon. One seat creates a private offer. For a group, choose a capacity above one and schedule each occurrence under **Manage session reservations**. The studio asks for occurrence and manual booking times in UTC.
+3. In **Session offers**, publish a session with its price in the workspace currency. Owners can choose NGN or USD under **Workspace settings** for future offers. Existing offers, packages and payments retain their currency. Set its seat count, duration, buffers, minimum notice and horizon. One seat creates a private offer. For a group, choose a capacity above one and schedule each occurrence under **Manage session reservations**. The studio asks for occurrence and manual booking times in UTC.
 4. To add a teammate, ask them to create their own account and share the account ID shown in the studio. The owner adds that ID to the workspace. Each mentor manages their own schedule and offers.
 
 The production-mode browser suite creates test users, memberships and offers. Set `REQUIRE_DATABASE=1` only with a disposable migrated test database.

@@ -6,7 +6,7 @@ import { providerRefund } from "./paystack";
 // resolved by lookup using the merchant note, never by a second POST.
 export async function advanceRefund(reference: string, notification = false) {
   const database = db();
-  const row = await database.refundObligation.findUnique({ where: { reference }, include: { payment: { select: { orgId: true } } } });
+  const row = await database.refundObligation.findUnique({ where: { reference }, include: { payment: { select: { orgId: true, currency: true } } } });
   if (!row || row.state === "SETTLED" || row.state === "FAILED") return;
   const now = new Date();
   if (row.checkedAt && +now - +row.checkedAt < 15000 && !(notification && row.providerId && row.state === "PENDING")) return;
@@ -19,7 +19,7 @@ export async function advanceRefund(reference: string, notification = false) {
   let next: RefundState = "REVIEW";
   let providerId = row.providerId;
   try {
-    const record = await providerRefund(reference, row.amount, submit ? "create" : "find", providerId);
+    const record = await providerRefund(reference, row.amount, row.payment.currency, submit ? "create" : "find", providerId);
     if (record) {
       providerId = String(record.id);
       if (record.status === "processed") next = "SETTLED";

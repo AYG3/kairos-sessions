@@ -39,14 +39,22 @@ test("a mentor publishes from a fresh workspace and a learner sees the same inst
   await page.getByRole("link", { name: "Session offers" }).click();
   await page.getByLabel("Session name").fill("Career review");
   await page.getByLabel("Price in NGN").fill("1200.75");
+  await expect(page.getByLabel("Price in NGN")).toHaveValue("1,200.75");
   await page.getByRole("button", { name: "Publish offer" }).click();
   await expect(page.getByRole("link", { name: "View shareable booking page" })).toHaveAttribute("href", "/" + slug);
+  await page.getByRole("link", { name: "Workspace settings" }).click();
+  await page.getByLabel("Currency for new offers", { exact: true }).click();
+  await page.getByRole("option", { name: "US dollar (USD)" }).click();
+  await page.getByRole("button", { name: "Save currency" }).click();
+  await expect.poll(async () => (await (await page.request.get("/api/studio")).json()).spaces[0].organization.currency).toBe("USD");
+  await page.getByRole("link", { name: "Session offers" }).click();
+  await expect(page.getByLabel("Price in USD")).toBeVisible();
   const learner = await browser.newContext();
   try {
     const publicPage = await learner.newPage();
     await publicPage.goto(origin + "/" + slug);
     await expect(publicPage.getByRole("heading", {name: "Career review"})).toBeVisible();
-    await expect(publicPage.getByText(/1,200\.75/)).toBeVisible();
+    await expect(publicPage.getByText(/₦\s*1,200\.75/)).toBeVisible();
     await publicPage.getByLabel("Your time zone", { exact: true }).click();
     await publicPage.getByLabel("Search your time zone").fill("Africa/Lagos");
     await publicPage.getByRole("option", { name: "Africa/Lagos", exact: true }).click();
@@ -62,6 +70,8 @@ test("a mentor publishes from a fresh workspace and a learner sees the same inst
     await expect(page.getByRole("navigation", { name: "Studio sections" })).toBeInViewport();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Studio menu" }).click();
+    await page.getByRole("dialog").getByLabel("Workspace", { exact: true }).click();
+    await page.getByRole("option", { name: "Pilot studio" }).click();
     await page.getByRole("dialog").getByRole("link", { name: "Availability" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Availability", exact: true })).toBeInViewport();

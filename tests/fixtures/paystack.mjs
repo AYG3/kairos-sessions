@@ -12,7 +12,7 @@ globalThis.fetch = async (input, options) => {
   if (request.headers.get("authorization") !== "Bearer sk_test_kairos_fixture") throw new Error("Unexpected test credential");
   if (url.pathname === "/transaction/initialize") {
     const body = await request.json();
-    if (payments.has(body.reference) || body.subaccount !== "ACCT_phase3test" || body.currency !== "NGN" || ![125075, 220000].includes(body.amount))
+    if (payments.has(body.reference) || body.subaccount !== "ACCT_phase3test" || !["NGN", "USD"].includes(body.currency) || ![125075, 220000].includes(body.amount))
       return Response.json({ status: false }, { status: 400 });
     payments.set(body.reference, { ...body, id: payments.size + 1 });
     return Response.json({ status: true, data: { reference: body.reference, authorization_url: "https://checkout.paystack.com/" + body.reference } });
@@ -24,13 +24,13 @@ globalThis.fetch = async (input, options) => {
       const pending = payment.email.startsWith("pending") && !checked.has(reference);
       checked.add(reference);
       return Response.json({ status: true, data: { id: payment.id, domain: "test", status: pending ? "pending" : "success",
-        reference, currency: "NGN", amount: payment.amount + (payment.email.startsWith("mismatch") ? 1 : 0) } });
+        reference, currency: payment.currency, amount: payment.amount + (payment.email.startsWith("mismatch") ? 1 : 0) } });
     }
   }
   if (url.pathname === "/refund" && request.method === "POST") {
     const body = await request.json();
     const payment = payments.get(body.transaction);
-    if (!payment || body.amount > payment.amount) return Response.json({ status: false }, { status: 400 });
+    if (!payment || body.currency !== payment.currency || body.amount > payment.amount) return Response.json({ status: false }, { status: 400 });
     const id = refundIdBase + refunds.size + 1;
     const record = { id, domain: "test", transaction: payment.id, amount: body.amount, currency: body.currency, merchant_note: body.merchant_note,
       status: payment.email.startsWith("refundfailed") ? "failed" : "pending" };

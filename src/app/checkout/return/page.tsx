@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { BookingChanges } from "@/components/booking-changes";
 
-type Status = { reference: string; state: string; booking: string; refund: { state: string; amount: number } | null; balance: number | null; packageCode: string | null };
+type Status = { currency: string; reference: string; state: string; booking: string; refund: { state: string; amount: number } | null; balance: number | null; packageCode: string | null };
 
 export default function CheckoutReturn() {
   const [status, setStatus] = useState<Status | null>(null);
@@ -42,7 +42,7 @@ export default function CheckoutReturn() {
   if (status?.state === "PAID" && status.refund) {
     const labels: Record<string,string> = { REQUESTED: "Refund requested", SUBMITTING: "Submitting refund", PENDING: "Refund processing", SETTLED: "Refund processed", FAILED: "Refund failed", REVIEW: "Refund needs review" };
     title = labels[status.refund.state];
-    detail = "Test refund amount · " + new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(status.refund.amount / 100);
+    detail = "Test refund amount · " + new Intl.NumberFormat("en-NG", { style: "currency", currency: status.currency }).format(status.refund.amount / 100);
   } else if (status?.state === "PAID" && status.booking === "CONFIRMED") { title = "Booking confirmed"; detail = "Your test payment has been verified and your seat is reserved."; }
   useEffect(() => {
     if (!status && !error) return;

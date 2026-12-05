@@ -10,7 +10,7 @@ export class StudioError extends Error {
 export async function workspaces(userId: string) {
   return db().membership.findMany({
     where: { userId }, orderBy: { organization: { name: "asc" } },
-    select: { role: true, organization: { select: { id: true, slug: true, name: true, zone: true, testSubaccount: true, policy: true } },
+    select: { role: true, organization: { select: { id: true, slug: true, name: true, currency: true, zone: true, testSubaccount: true, policy: true } },
       mentor: { select: { displayName: true, rules: true, timeOff: true, offers: { orderBy: { title: "asc" } } } } },
   });
 }
@@ -40,6 +40,11 @@ export async function applyCommand(user: { id: string; name: string }, input: St
       await tx.policyAudit.create({ data: { orgId: input.orgId, actor: user.id, action: input.action === "policy" ? "POLICY_CHANGED" : "PACKAGE_PUBLISHED", details: input } });
       return;
     }
+    if (input.action === "currency") {
+      if (membership.role !== "OWNER") throw new StudioError("Only an owner can change the workspace currency.", 403);
+      await tx.organization.update({ where: { id: input.orgId }, data: { currency: input.currency } });
+      return;
+    }
     if (input.action === "payout") {
       if (membership.role !== "OWNER") throw new StudioError("Only an owner can configure payouts.", 403);
       await tx.organization.update({ where: { id: input.orgId }, data: { testSubaccount: input.code } });
@@ -55,7 +60,8 @@ export async function applyCommand(user: { id: string; name: string }, input: St
     }
     if (input.action === "publish") {
       const { title, priceMinor, duration, buffer, horizon, notice } = input;
-      await tx.offer.create({ data: { ...key, title, priceMinor, duration, buffer, horizon, notice, capacity: input.capacity ?? 1 } });
+      if (input.currency !== membership.organization.currency) throw new StudioError("The workspace currency changed. Reload and review your price.", 409);
+      await tx.offer.create({ data: { ...key, title, currency: input.currency, priceMinor, duration, buffer, horizon, notice, capacity: input.capacity ?? 1 } });
       return;
     }
     // Updating the profile locks this mentor before replacing its schedule.

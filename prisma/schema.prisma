@@ -7,6 +7,7 @@ datasource db {
 }
 
 model Organization {
+  currency String @default("NGN")
   policy Json @default("{\"fullHours\":24,\"partialHours\":2,\"partialPercent\":50,\"moveHours\":24,\"maxMoves\":1}")
   audits PolicyAudit[]
   testSubaccount String?
@@ -123,6 +124,7 @@ model TimeOff {
 }
 
 model Offer {
+  currency String @default("NGN")
   bundleSize Int @default(1)
   bundlePrice Int?
   id String @id @default(uuid()) @db.Uuid

@@ -36,7 +36,7 @@ export function OfferCalendar({ workspace }: { workspace: PublishedWorkspace }) 
   const clock = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", timeZoneName: "shortOffset" });
   return <div className="booking-grid"><section><p className="eyebrow">{workspace.name}</p><h1>{offer.title}</h1>
     <p className="intro">With {offer.mentor}</p><dl><dt>Session</dt><dd>{offer.capacity === 1 ? "One to one" : "Group · " + offer.capacity + " seats"}</dd><dt>Duration</dt><dd>{offer.duration} minutes</dd><dt>Total price</dt>
-    <dd>{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(offer.priceMinor / 100)}</dd></dl></section>
+    <dd>{new Intl.NumberFormat("en-NG", { style: "currency", currency: offer.currency }).format(offer.priceMinor / 100)}</dd></dl></section>
     <section className="panel"><h2>Available times</h2>
     {workspace.offers.length > 1 && <SearchSelect label="Session" value={offer.id} onChange={v => { window.location.hash = v; setSelected(null); }}
       options={workspace.offers.map(item => ({ value: item.id, label: item.title + " · " + item.mentor }))} />}
@@ -45,6 +45,6 @@ export function OfferCalendar({ workspace }: { workspace: PublishedWorkspace }) 
     <ul className="slots">{days.get(day)?.map(instant => <li key={instant}><button type="button" aria-pressed={selected === instant} onClick={() => setSelected(instant)}>
       <time dateTime={new Date(instant).toISOString()}>{clock.format(instant)}</time></button></li>)}</ul></> :
     <p>No dates are available in this offer’s booking window. Check back for new dates or contact {offer.mentor}.</p>}
-    <Reservation key={offer.id} offerId={offer.id} policy={workspace.policy} bundleSize={offer.bundleSize} bundlePrice={offer.bundlePrice} testCheckout={workspace.testCheckout && offer.priceMinor > 0} start={selected !== null && days.get(day)?.includes(selected) ? selected : null} zone={zone} clear={() => setSelected(null)} />
+    <Reservation currency={offer.currency} key={offer.id} offerId={offer.id} policy={workspace.policy} bundleSize={offer.bundleSize} bundlePrice={offer.bundlePrice} testCheckout={workspace.testCheckout && offer.priceMinor > 0} start={selected !== null && days.get(day)?.includes(selected) ? selected : null} zone={zone} clear={() => setSelected(null)} />
     </section></div>;
 }

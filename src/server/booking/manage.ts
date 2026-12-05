@@ -47,7 +47,7 @@ export async function manageBooking(input: Command, actor?: string) {
     const policy = policySchema.parse(booking.policy);
     const quote = cancellationQuote(policy, payment?.amount ?? 0, !!debit, mentor, +block.start, +now);
     const canMove = +block.start > +now && (mentor || (booking.moves < policy.maxMoves && +block.start - +now >= policy.moveHours * 3600000));
-    if (input.action === "quote") return { ...quote, state: booking.state, original: block.start.toISOString(), canMove, policy };
+    if (input.action === "quote") return { ...quote, currency: payment?.currency ?? block.offer.currency, state: booking.state, original: block.start.toISOString(), canMove, policy };
     if (input.action === "move" && Date.parse(input.start) === +block.start) return { state: booking.state };
     if (Date.parse(input.original) !== +block.start) throw new BookingError("The booking has changed. Review it again.");
     if (input.action === "move" && !canMove) throw new BookingError("The reschedule limit or cutoff has been reached.");

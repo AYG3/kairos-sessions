@@ -29,7 +29,7 @@ export async function initializeCheckout(key: string, bundle = false, accepted?:
     const org = await tx.organization.findUniqueOrThrow({ where: { id: booking.orgId } });
     if (!org.testSubaccount || booking.block.offer.priceMinor <= 0) throw new CheckoutError("Test checkout is unavailable for this offer.", 409);
     return tx.payment.create({ data: { reference: "ks-" + randomUUID(), bookingId: booking.id, orgId: org.id,
-      amount: bundle ? offer.bundlePrice! : offer.priceMinor, units: bundle ? offer.bundleSize : 1, currency: "NGN", subaccount: org.testSubaccount } });
+      amount: bundle ? offer.bundlePrice! : offer.priceMinor, units: bundle ? offer.bundleSize : 1, currency: offer.currency, subaccount: org.testSubaccount } });
   });
 
   // Commit the reference before contacting the provider. Serialize initialization
