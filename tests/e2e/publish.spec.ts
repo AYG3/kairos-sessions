@@ -33,8 +33,9 @@ test("a mentor publishes from a fresh workspace and a learner sees the same inst
   await page.getByLabel("Search schedule time zone").fill("Lagos");
   await page.getByLabel("Search schedule time zone").press("Enter");
   await page.getByRole("button", { name: "Create workspace", exact: true }).click();
-  await page.getByRole("button", { name: "Add weekly hours" }).click();
-  await page.getByRole("button", { name: "Save availability" }).click();
+  await expect(page.getByRole("checkbox", { name: "Sunday" })).toBeVisible();
+  await page.getByRole("checkbox", { name: "Monday", exact: true }).check();
+  await page.getByRole("button", { name: "Save and continue" }).click();
   await expect.poll(async () => (await (await page.request.get("/api/studio")).json()).spaces[0].mentor.rules.length).toBe(1);
   await page.getByRole("link", { name: "Session offers" }).click();
   await page.getByLabel("Session name").fill("Career review");

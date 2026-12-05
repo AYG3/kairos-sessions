@@ -18,10 +18,10 @@ const destinations = [
   { id: "workspace", label: "Workspace settings", icon: Settings2 },
 ] as const;
 
-export function useStudioNavigation(hasWorkspace: boolean, owner: boolean) {
+export function useStudioNavigation(hasWorkspace: boolean, owner: boolean, onboarding = false) {
   const section = useSearchParams().get("section");
   const links = destinations.filter(item => item.id === "workspace" || (hasWorkspace && (item.id !== "billing" || owner)));
-  return { links, active: links.find(item => item.id === section) ?? links[0] };
+  return { links, active: links.find(item => item.id === (section ?? (onboarding ? "availability" : null))) ?? links[0] };
 }
 
 export function StudioNavigation({ navigation, workspace, switcher, onSignOut }: { navigation: ReturnType<typeof useStudioNavigation>; workspace?: string; switcher: React.ReactNode; onSignOut: () => Promise<void> }) {

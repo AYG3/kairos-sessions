@@ -7,7 +7,8 @@ import { DateTime } from "luxon";
 import { Button } from "@/components/ui/button";
 import { BookingChanges } from "@/components/booking-changes";
 
-type Session = { id: string; start: string; title: string; confirmed: number; capacity: number };
+type Session = { id: string; start: string; title: string; confirmed: number; capacity: number;
+  google: { meetUrl: string | null; error: string | null; revision: number; syncedRevision: number } | null };
 type Week = { week: string; asOf: string; sessions: Session[] };
 type Learner = { id: string; name: string };
 
@@ -72,6 +73,9 @@ export function MentorCalendar({ org, zone }: { org: string; zone: string }) {
           <h4>{date.toFormat("ccc d")}</h4><ul>{week.sessions.filter(s => DateTime.fromISO(s.start, { zone }).hasSame(date, "day")).map(sessionRow)}</ul>
         </section>)}</div>}
         {active && <section><h3>{active.title} · Confirmed learners</h3>
+          {active.google?.meetUrl && <a className="inline-link" href={active.google.meetUrl} target="_blank" rel="noreferrer">Open Google Meet</a>}
+          {active.google && active.google.revision !== active.google.syncedRevision &&
+            <p role="status">{active.google.error ?? "Google Calendar sync pending."}</p>}
           <Roster key={active.id} url={base + "&session=" + active.id} version={version} refresh={refresh} upcoming={active.start > week.asOf} /></section>}</>}
   </section>;
 }

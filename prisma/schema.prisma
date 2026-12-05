@@ -20,6 +20,7 @@ model Organization {
 }
 
 model User {
+  googleCalendar GoogleCalendarConnection?
   id String @id
   name String
   email String @unique
@@ -80,6 +81,7 @@ enum Role {
 }
 
 model Membership {
+  availabilitySetupComplete Boolean @default(false)
   orgId String @db.Uuid
   userId String
   role Role
@@ -144,6 +146,7 @@ model Offer {
 }
 
 model TimeBlock {
+  googleEvent GoogleCalendarEvent?
   id String @id @default(uuid()) @db.Uuid
   orgId String @db.Uuid
   userId String
@@ -191,6 +194,8 @@ model Booking {
 }
 
 model NotificationJob {
+  providerId String? @unique
+  submissionStartedAt DateTime? @db.Timestamptz(3)
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   bookingId String @db.Uuid
   booking Booking @relation(fields: [bookingId], references: [id])
@@ -204,6 +209,25 @@ model NotificationJob {
   capture NotificationCapture?
   @@index([status,dueAt])
   @@index([bookingId])
+}
+
+model GoogleCalendarConnection {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshToken String
+}
+
+model GoogleCalendarEvent {
+  blockId String @id @db.Uuid
+  eventAnchor String? @db.Uuid
+  block TimeBlock @relation(fields: [blockId], references: [id])
+  revision Int @default(1)
+  syncedRevision Int @default(0)
+  dueAt DateTime @default(now()) @db.Timestamptz(3)
+  leaseUntil DateTime? @db.Timestamptz(3)
+  attempts Int @default(0)
+  meetUrl String?
+  error String?
 }
 
 model NotificationCapture {

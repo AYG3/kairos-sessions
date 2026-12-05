@@ -20,11 +20,23 @@ export function ReminderLog({ orgId }: { orgId: string }) {
     finally { setBusy(false); }
   }
   return <details><summary>Confirmation and reminder log</summary><section className="panel">
-    <p>Capture mode saves a preview of each message. Times below show when the job is due.</p>
+    <p>See which messages are queued, delivered or need attention.</p>
     <Button type="button" disabled={busy} onClick={refresh}>{busy ? "Loading…" : "Load latest reminders"}</Button>
     {log && <p role="status">{log.dead} jobs exhausted their retries.</p>}
     {log && (log.rows.length ? <ul>{log.rows.map(row => <li key={row.id}>
       <strong>{row.booking.name}</strong> · {row.kind.replace("_", " ")} · {row.status} · {new Date(row.dueAt).toLocaleString()}
-      {row.capture && <p>{row.capture.text}</p>}</li>)}</ul> : <p>No reminders for your bookings yet.</p>)}
+      {row.capture && <p>{row.capture.text}</p>}
+      {["confirmation", "moved"].includes(row.kind) && ["queued", "paused", "dead", "captured"].includes(row.status) &&
+        <Button variant="outline" disabled={busy} onClick={async () => {
+          setBusy(true);
+          try {
+            const response = await fetch("/api/studio/reminders", { method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: row.id }) });
+            if (!response.ok) { toast.error((await response.json().catch(() => null))?.error ?? "Could not queue this email."); return; }
+            toast.success("Confirmation queued."); await refresh();
+          } catch { toast.error("Could not queue this email."); }
+          finally { setBusy(false); }
+        }}>Queue confirmation now</Button>}
+      </li>)}</ul> : <p>No reminders for your bookings yet.</p>)}
   </section></details>;
 }

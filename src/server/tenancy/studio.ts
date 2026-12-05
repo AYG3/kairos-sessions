@@ -10,7 +10,7 @@ export class StudioError extends Error {
 export async function workspaces(userId: string) {
   return db().membership.findMany({
     where: { userId }, orderBy: { organization: { name: "asc" } },
-    select: { role: true, organization: { select: { id: true, slug: true, name: true, currency: true, zone: true, testSubaccount: true, policy: true } },
+    select: { role: true, availabilitySetupComplete: true, organization: { select: { id: true, slug: true, name: true, currency: true, zone: true, testSubaccount: true, policy: true } },
       mentor: { select: { displayName: true, rules: true, timeOff: true, offers: { orderBy: { title: "asc" } } } } },
   });
 }
@@ -29,6 +29,10 @@ export async function applyCommand(user: { id: string; name: string }, input: St
   await database.$transaction(async tx => {
     const membership = await tx.membership.findUnique({ where: { orgId_userId: key }, include: { organization: true } });
     if (!membership) throw new StudioError("Workspace unavailable.", 403);
+    if (input.action === "skipAvailability") {
+      await tx.membership.update({ where: { orgId_userId: key }, data: { availabilitySetupComplete: true } });
+      return;
+    }
     if (input.action === "policy" || input.action === "package") {
       if (membership.role !== "OWNER") throw new StudioError("Organization owner access required.", 403);
       if (input.action === "policy") {
@@ -66,6 +70,7 @@ export async function applyCommand(user: { id: string; name: string }, input: St
     }
     // Updating the profile locks this mentor before replacing its schedule.
     await tx.mentor.update({ where: { orgId_userId: key }, data: { displayName: input.displayName } });
+    await tx.membership.update({ where: { orgId_userId: key }, data: { availabilitySetupComplete: true } });
     await tx.weeklyRule.deleteMany({ where: key });
     await tx.timeOff.deleteMany({ where: key });
     await tx.weeklyRule.createMany({ data: input.rules.map(rule => ({ ...key, ...rule })) });

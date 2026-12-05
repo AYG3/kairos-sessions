@@ -27,8 +27,9 @@ export async function GET(request: Request) {
     start: { gte: start.toJSDate(), lt: start.plus({ weeks: 1 }).toJSDate() },
     OR: [{ capacity: { gt: 1 } }, { bookings: { some: { state: "CONFIRMED" } } }] },
     orderBy: [{ start: "asc" }, { id: "asc" }], select: { id: true, start: true, capacity: true, offer: { select: { title: true } },
+      googleEvent: { select: { meetUrl: true, error: true, revision: true, syncedRevision: true } },
       _count: { select: { bookings: { where: { state: "CONFIRMED" } } } } } });
   return Response.json({ week: start.toISODate(), asOf: new Date(), sessions: blocks.map(b => ({
-    id: b.id, title: b.offer.title, start: b.start, capacity: b.capacity, confirmed: b._count.bookings,
+    id: b.id, title: b.offer.title, start: b.start, capacity: b.capacity, confirmed: b._count.bookings, google: b.googleEvent,
   })) }, { headers });
 }

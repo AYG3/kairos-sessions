@@ -19,7 +19,7 @@ test("mentor calendar uses local week boundaries and private rosters", async ({ 
   const userId = await signIn(page.request, "192.0.2.41");
   const orgId = randomUUID();
   await database.organization.create({ data: { id: orgId, name: "Calendar studio", slug, zone: "America/New_York",
-    memberships: { create: { userId, role: "OWNER", mentor: { create: { displayName: "Mentor" } } } } } });
+    memberships: { create: { userId, role: "OWNER", availabilitySetupComplete: true, mentor: { create: { displayName: "Mentor" } } } } } });
   const offer = await database.offer.create({ data: { orgId, userId, title: "Portfolio critique", capacity: 4,
     duration: 30, priceMinor: 0, buffer: 0, notice: 0, horizon: 90 } });
   async function group(iso: string) {

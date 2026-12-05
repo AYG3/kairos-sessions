@@ -16,6 +16,7 @@ const rule = z.object({
 }).refine(value => value.startMinute !== value.endMinute, "Choose distinct start and end times.");
 
 export const commandSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("skipAvailability"), orgId }),
   z.object({ action: z.literal("currency"), orgId, currency: z.enum(["NGN", "USD"]) }),
   z.object({ action: z.literal("policy"), orgId, policy: policySchema }),
   z.object({ action: z.literal("package"), orgId, offerId: z.uuid(), size: z.number().int().min(2).max(100), price: z.number().int().positive().max(2147483647), acceptTerms: z.literal(true) }),

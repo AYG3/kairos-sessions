@@ -3,7 +3,7 @@
 import { toast } from "sonner";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ActionLink } from "@/components/ui/action-link";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,9 @@ import { MentorChanges, PolicySettings } from "./policy-settings";
 export type Space = Awaited<ReturnType<typeof workspaces>>[number];
 export type Save = (command: StudioCommand) => Promise<boolean>;
 
-export function Studio({ userId, spaces }: { userId: string; spaces: Space[] }) {
+export function Studio({ userId, spaces, google, calendar, calendarConnected }: {
+  userId: string; spaces: Space[]; google: boolean; calendar: boolean; calendarConnected: boolean;
+}) {
   useEffect(() => {
     const frame = requestAnimationFrame(() => showAuthSuccess(userId));
     return () => cancelAnimationFrame(frame);
@@ -34,7 +36,19 @@ export function Studio({ userId, spaces }: { userId: string; spaces: Space[] }) 
   const router = useRouter();
   const space = spaces.find(item => item.organization.id === selected) || spaces[0];
 
-  const navigation = useStudioNavigation(!!space, space?.role === "OWNER");
+  const onboarding = !!space?.mentor && !space.availabilitySetupComplete;
+  const navigation = useStudioNavigation(!!space, space?.role === "OWNER", onboarding);
+  const calendarOutcome = useSearchParams().get("calendar");
+  useEffect(() => {
+    if (!calendarOutcome) return;
+    const frame = requestAnimationFrame(() => {
+      if (calendarOutcome === "connected") toast.success("Google Calendar connected.");
+      if (calendarOutcome === "disconnected") toast.success("Google Calendar disconnected.");
+      if (calendarOutcome === "error") toast.error("Google Calendar could not be connected. Try again.");
+      router.replace("/studio?section=workspace", { scroll: false });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [calendarOutcome, router]);
   const section = navigation.active.id;
   const heading = useRef<HTMLHeadingElement>(null);
   const previousSection = useRef(section);
@@ -73,6 +87,19 @@ export function Studio({ userId, spaces }: { userId: string; spaces: Space[] }) 
 
     <fieldset disabled={busy}>
     <div hidden={section !== "workspace"}>
+    {(google || calendar) && <section className="panel"><h2>Google account</h2>
+      {google && <Button variant="outline" onClick={async () => {
+        try {
+          const outcome = await authClient.linkSocial({ provider: "google", callbackURL: "/studio?section=workspace" });
+          if (outcome.error) toast.error("Could not link your Google sign-in.");
+        } catch { toast.error("Could not link your Google sign-in."); }
+      }}>Link Google sign-in</Button>}
+      {calendar && <form method="post" action="/api/studio/google-calendar">
+        <p>{calendarConnected ? "New sessions sync to your Google Calendar." : "Connect your calendar to create events and Google Meet links."}</p>
+        <Button type="submit" name="intent" value="connect">{calendarConnected ? "Reconnect calendar" : "Connect Google Calendar"}</Button>
+        {calendarConnected && <Button type="submit" variant="outline" name="intent" value="disconnect">Disconnect calendar</Button>}
+      </form>}
+    </section>}
     {space?.role === "OWNER" && <form className="panel" key={space.organization.id + space.organization.currency} onSubmit={event => {
       event.preventDefault();
       const value = new FormData(event.currentTarget).get("currency");
@@ -89,7 +116,8 @@ export function Studio({ userId, spaces }: { userId: string; spaces: Space[] }) 
       <WorkspaceForm save={save} /></details></div>
     {space && <div key={space.organization.id}>
       {section === "calendar" && <MentorCalendar org={space.organization.id} zone={space.organization.zone} />}
-      <div hidden={section !== "availability"}><ScheduleForm space={space} save={save} /></div>
+      <div hidden={section !== "availability"}><ScheduleForm space={space} save={save} onboarding={onboarding}
+        finish={() => router.replace("/studio?section=calendar", { scroll: false })} /></div>
       <div hidden={section !== "offers"}><section className="panel"><h2>Publish an offer</h2>
         <form onSubmit={async e => { e.preventDefault(); const form = e.currentTarget; const values = new FormData(form);
           if (await save({ action: "publish", orgId: space.organization.id, title: String(values.get("title")), priceMinor: priceMinor(values), currency: space.organization.currency === "USD" ? "USD" : "NGN",

@@ -10,7 +10,7 @@ Keep your existing `.env.local`. On a new machine copy `.env.example` to `.env.l
 
 ## Publish a mentoring session
 
-Connect the local database described below and run `npm run db:deploy`. Set `BETTER_AUTH_SECRET` to a random secret of at least 32 characters and `BETTER_AUTH_URL` to the exact browser origin (for example, `http://localhost:3000`). Restart the server after changing these values.
+Connect the local database described below and run `npm run db:deploy`. Set `BETTER_AUTH_SECRET` to a random secret of at least 32 characters and `BETTER_AUTH_URL` to the exact browser origin (for example, `http://localhost:3000`). Start with `npm run dev`, which regenerates Prisma Client before Next.js starts. After pulling or editing a Prisma schema change, apply its migrations to the development database and restart `npm run dev`.
 
 1. Open `/studio`, create a mentor account, and choose an organization name, public address and schedule time zone.
 2. In **Availability**, add weekly hours and save availability. Breaks repeat weekly. Time off covers both selected dates in the organization's time zone. Intervals can cross midnight.
@@ -42,7 +42,13 @@ Apply the reminder outbox migration to a disposable database. Set `REMINDER_MODE
 
 A confirmation schedules reminders whose 24-hour or one-hour deadline is still ahead. A move replaces the pending schedule. Cancellation suppresses outstanding messages. The drain processes up to 20 jobs per call with two-minute leases and exponential retry delays starting at 30 seconds. After five unsuccessful attempts, the log flags the job as dead. The migration schedules future reminders for existing confirmed bookings and skips historical confirmations.
 
-For H4, the owner verifies sender identities and consenting test recipients and configures the staging scheduler to POST every 1–5 minutes with the bearer secret in the header. Actual email and SMS delivery are pending.
+### Booking email and Google Calendar setup
+
+1. Deploy the reviewed database migrations to the intended staging database. In Brevo, authenticate your sender domain, activate transactional email, and choose a verified From address. Set `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `REMINDER_MODE=send`, and a server-only `CRON_SECRET` of at least 32 characters. Keep `REMINDER_MODE=capture` in development when using sample recipients.
+2. Schedule `POST /api/jobs/drain-reminders` every minute using `Authorization: Bearer <CRON_SECRET>`. For delivery and bounce status, configure Brevo's transactional webhook at `/api/jobs/email-events` with `Authorization: Bearer <BREVO_WEBHOOK_SECRET>` and set that separate server secret to at least 32 characters. Use an approved test recipient to confirm actual inbox delivery and inspect **Studio → Reminders**. For an upcoming booking from before the migration, use **Queue confirmation now** after checking the address and delivery history. A job in review may already have been accepted by Brevo. Check the provider dashboard before re-sending.
+3. Create a Google OAuth web client, enable Google Calendar API, configure the external consent screen and add pilot test users. Register `/api/auth/callback/google` and `/api/studio/google-calendar/callback` on each exact app origin. For local development the usual origin is `http://localhost:3000`. Set `BETTER_AUTH_URL` to the matching origin and supply `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Set `GOOGLE_CALENDAR_KEY` to the 64 hexadecimal characters produced by `openssl rand -hex 32`. Keep this key stable so existing grants remain readable.
+4. Schedule `POST /api/jobs/sync-calendar` every minute with the cron bearer secret. Mentors can use **Continue with Google** to sign in and **Workspace settings → Connect Google Calendar** to enable Meet links. Connect the calendar that should host your sessions. Connection also queues upcoming confirmed private bookings and scheduled groups for that mentor. Disconnecting stops further updates. Use Google Calendar to manage events already there. External Google apps in Testing mode must plan for expiring Calendar grants.
+5. Confirm a private test booking. Check that the mentor's Google Calendar has one event and a Meet link and that the learner receives the link by email. Reschedule and cancel, then verify the calendar and emails follow the new state. Group learners receive separate emails. Keep the pilot scheduled workers running before using delivery for real recipients.
 
 ### Paystack test checkout
 

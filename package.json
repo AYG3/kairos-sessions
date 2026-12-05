@@ -8,6 +8,7 @@
     }
   },
   "scripts": {
+    "predev": "prisma generate",
     "dev": "next dev",
     "build": "prisma generate && next build --webpack",
     "start": "next start",

@@ -7,6 +7,7 @@ export default defineConfig({
   webServer: {
     command: "node --import ./tests/fixtures/paystack.mjs node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3100", url: "http://127.0.0.1:3100",
     env: { BETTER_AUTH_URL: "http://127.0.0.1:3100", BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
-      PAYSTACK_TEST_SECRET_KEY: "sk_test_kairos_fixture", CRON_SECRET: "disposable-local-scheduler-fixture", REMINDER_MODE: "capture" },
+      PAYSTACK_TEST_SECRET_KEY: "sk_test_kairos_fixture", CRON_SECRET: "disposable-local-scheduler-fixture",
+      BREVO_WEBHOOK_SECRET: "disposable-email-webhook-fixture", REMINDER_MODE: "capture" },
   },
 });

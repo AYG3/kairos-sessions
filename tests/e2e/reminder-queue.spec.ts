@@ -44,8 +44,8 @@ test("reminders survive worker restarts and follow the current booking", async (
   await database.booking.update({ where: { id: booking.id }, data: { blockId: next.id } });
   expect(await database.notificationJob.count({ where: { ...where, status: "superseded" } })).toBe(2);
   const pending = await database.notificationJob.findMany({ where: { ...where, status: "queued" } });
-  expect(pending.map(j => j.kind).sort()).toEqual(["confirmation", "reminder_1h"]);
-  const id = pending.find(j => j.kind === "confirmation")!.id;
+  expect(pending.map(j => j.kind).sort()).toEqual(["moved", "reminder_1h"]);
+  const id = pending.find(j => j.kind === "moved")!.id;
   for (let attempt = 1; attempt <= 5; attempt++) {
     await prioritize(id);
     const leased = (await claimDue()).find(row => row.id === id)!;
@@ -55,7 +55,7 @@ test("reminders survive worker restarts and follow the current booking", async (
     if (attempt < 5) expect(+result.dueAt).toBeGreaterThan(Date.now());
   }
   await database.booking.update({ where: { id: booking.id }, data: { state: "CANCELLED" } });
-  expect(await database.notificationJob.count({ where: { ...where, status: "queued" } })).toBe(0);
+  expect((await database.notificationJob.findMany({ where: { ...where, status: "queued" } })).map(job => job.kind)).toEqual(["cancelled"]);
   expect((await request.post("/api/jobs/drain-reminders")).status()).toBe(401);
   expect((await request.post("/api/jobs/drain-reminders", { headers: { Authorization: "Bearer disposable-local-scheduler-fixture" } })).status()).toBe(200);
 });
